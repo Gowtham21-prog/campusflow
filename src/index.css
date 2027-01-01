@@ -229,6 +229,19 @@
     scrollbar-width: none;
   }
 
+  .ambient-light {
+    background-color: #fffbf5;
+    background-image:
+      radial-gradient(ellipse 90% 420px at 50% -60px, rgba(255, 224, 204, 0.45), transparent 70%),
+      radial-gradient(ellipse 50% 300px at 90% 10%, rgba(254, 240, 215, 0.4), transparent 70%);
+  }
+
+  .ambient-dark {
+    background-color: #141316;
+    background-image:
+      radial-gradient(ellipse 85% 380px at 50% -80px, rgba(255, 90, 54, 0.08), transparent 70%);
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }

@@ -175,6 +175,7 @@ export default function OpportunityCard({
           <button
             type="button"
             onClick={() => onToggleSave(opp.id)}
+            title={isSaved ? "Remove from Saved" : "Save opportunity"}
             aria-label={isSaved ? "Unsave" : "Save"}
             className={`p-2 rounded-xl border transition-all pill-spring ${iconBtnCls(isSaved)}`}
           >
@@ -183,6 +184,7 @@ export default function OpportunityCard({
           <button
             type="button"
             onClick={() => onShare(opp)}
+            title="Copy WhatsApp message"
             aria-label="Share"
             className={`p-2 rounded-xl border transition-all pill-spring ${iconBtnCls(false)}`}
           >

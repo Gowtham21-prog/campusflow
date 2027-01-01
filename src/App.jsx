@@ -396,8 +396,10 @@ export default function App() {
         );
         showToast("Marked as Applied.");
       }
+      return true;
     } catch {
       showToast("Could not update status.");
+      return false;
     }
   };
 
@@ -419,14 +421,16 @@ export default function App() {
 
     if (pendingApplyOpp) {
       const target = pendingApplyOpp;
-      await executeToggleApplied(target, name, registerNumber);
+      const ok = await executeToggleApplied(target, name, registerNumber);
       if (!deferClose) {
         setPendingApplyOpp(null);
         setNameModalOpen(false);
       }
+      return ok;
     } else {
       setNameModalOpen(false);
       showToast("Student details updated.");
+      return true;
     }
   };
 
@@ -710,12 +714,24 @@ export default function App() {
                           placeholder="Search role, company, city, skill..."
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          className={`w-full pl-10 pr-3.5 py-2.5 rounded-2xl border text-sm outline-none transition-all ${
+                          className={`w-full pl-10 pr-9 py-2.5 rounded-2xl border text-sm outline-none transition-all ${
                             dark
                               ? "surface-dark text-[#F6F1EA] placeholder-[#7B7482] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20"
                               : "surface-light text-[#24201C] placeholder-[#9C9286] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20"
                           }`}
                         />
+                        {search && (
+                          <button
+                            type="button"
+                            onClick={() => setSearch("")}
+                            aria-label="Clear search"
+                            className={`p-1 rounded-lg absolute right-2.5 top-1/2 -translate-y-1/2 transition-colors ${
+                              dark ? "text-[#9C94A2] hover:bg-white/10" : "text-[#8A7F73] hover:bg-[#F3ECE2]"
+                            }`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -740,6 +756,45 @@ export default function App() {
                         )}
                       </button>
                     </div>
+
+                    {/* Removable Active Filter Chips */}
+                    {activeFilterCount > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {Object.entries(appliedFilters)
+                          .filter(([k, v]) => (k === "cgpa" ? v && v !== "Any" : Boolean(v)))
+                          .map(([key, val]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                const resetVal = key === "cgpa" ? "Any" : "";
+                                setAppliedFilters((prev) => ({ ...prev, [key]: resetVal }));
+                                setStagedFilters((prev) => ({ ...prev, [key]: resetVal }));
+                              }}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all pill-spring ${
+                                dark
+                                  ? "bg-[#FF5A36]/15 border-[#FF5A36]/35 text-[#FF9B85] hover:bg-[#FF5A36]/25"
+                                  : "bg-[#FFF1EC] border-[#FFD3C6] text-[#C83D1D] hover:bg-[#FFE4DA]"
+                              }`}
+                            >
+                              <span className="capitalize opacity-75">{key}:</span> {val}
+                              <X className="w-3 h-3 ml-0.5" />
+                            </button>
+                          ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedFilters(DEFAULT_FILTERS);
+                            setStagedFilters(DEFAULT_FILTERS);
+                          }}
+                          className={`text-[11px] font-bold px-2 py-1 rounded-full transition-colors ${
+                            dark ? "text-[#9C94A2] hover:text-rose-400" : "text-[#7A7065] hover:text-rose-600"
+                          }`}
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                    )}
 
                     {/* Collapsible Heading-Box Filters Panel */}
                     {filtersOpen && (
