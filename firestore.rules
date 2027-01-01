@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedInUser() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    match /opportunities/{oppId} {
+      // Published opportunities are publicly readable
+      allow read: if resource.data.status == 'published' || isSignedInUser();
+
+      // Only signed-in users (Google / Email) can publish new opportunities
+      allow create: if isSignedInUser() &&
+        request.resource.data.createdBy == request.auth.uid;
+
+      // Signed-in uploader can edit/archive their own post;
+      // students can only atomically increment/decrement viewCount or appliedCount by 1
+      allow update: if (isSignedInUser() && resource.data.createdBy == request.auth.uid) || (
+        resource.data.status == 'published' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'appliedCount']) &&
+        request.resource.data.get('viewCount', 0) >= resource.data.get('viewCount', 0) &&
+        request.resource.data.get('viewCount', 0) <= resource.data.get('viewCount', 0) + 1 &&
+        request.resource.data.get('appliedCount', 0) >= 0 &&
+        request.resource.data.get('appliedCount', 0) <= resource.data.get('appliedCount', 0) + 1 &&
+        request.resource.data.get('appliedCount', 0) >= resource.data.get('appliedCount', 0) - 1
+      );
+
+      allow delete: if false;
+    }
+
+    // Unique per-device view logs (deterministic ID: oppId_deviceId)
+    match /views/{viewId} {
+      allow read: if isSignedInUser();
+      allow create: if request.resource.data.opportunityId is string &&
+        request.resource.data.deviceId is string &&
+        viewId == request.resource.data.opportunityId + '_' + request.resource.data.deviceId;
+      allow update, delete: if false;
+    }
+
+    // Student applied records (deterministic ID: oppId_deviceId)
+    // Only signed-in users can read records for Data Statistics & Excel export
+    match /applications/{appId} {
+      allow read: if isSignedInUser();
+      allow create, update: if request.resource.data.opportunityId is string &&
+        request.resource.data.deviceId is string &&
+        request.resource.data.studentName is string &&
+        request.resource.data.studentName.size() > 0 &&
+        request.resource.data.studentName.size() <= 80 &&
+        appId == request.resource.data.opportunityId + '_' + request.resource.data.deviceId;
+      allow delete: if true;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isSignedInUser() && request.auth.uid == uid;
+    }
+  }
+}
