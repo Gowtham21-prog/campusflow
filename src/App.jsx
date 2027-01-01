@@ -34,7 +34,10 @@ import {
   Search,
   ArrowLeft,
   ExternalLink,
-  Share2
+  Share2,
+  Archive,
+  ArchiveRestore,
+  Trash2
 } from "lucide-react";
 import { auth, db, isFirebaseConfigured } from "./lib/firebase";
 import {
@@ -54,6 +57,7 @@ import {
   safeWrite,
   getDeviceId,
   formatDateShort,
+  getDeadlineStatus,
   formatWhatsAppAnnouncement,
   parseStipendValue
 } from "./utils/helpers";
@@ -70,7 +74,13 @@ export default function App() {
 
   // Theme (Light default)
   const [dark, setDark] = useState(() => safeRead("cf_dark_mode", false));
-  useEffect(() => safeWrite("cf_dark_mode", dark), [dark]);
+  useEffect(() => {
+    safeWrite("cf_dark_mode", dark);
+    document.body.style.backgroundColor = dark ? "#09090B" : "#F6F6F4";
+    document.body.style.color = dark ? "#F4F4F5" : "#18181B";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#09090B" : "#F6F6F4");
+  }, [dark]);
 
   // Signed-in user (null by default until Google/Email sign-in)
   const [currentUser, setCurrentUser] = useState(null);
@@ -154,12 +164,12 @@ export default function App() {
 
   if (!isFirebaseConfigured) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50 text-slate-900">
-        <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-3">
-          <h1 className="text-xl font-extrabold">CampusFlow Setup Required</h1>
-          <p className="text-sm text-slate-600">
-            Copy <code className="bg-slate-100 px-1.5 py-0.5 rounded">.env.example</code> to{" "}
-            <code className="bg-slate-100 px-1.5 py-0.5 rounded">.env</code> and add your Firebase keys, then restart.
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F6F6F4] text-[#18181B]">
+        <div className="max-w-md w-full surface-light border rounded-xl p-6 space-y-3">
+          <h1 className="text-lg font-semibold tracking-tight">CampusFlow Setup Required</h1>
+          <p className="text-sm text-zinc-600">
+            Copy <code className="bg-zinc-100 border border-[#E4E4E7] px-1.5 py-0.5 rounded text-xs">.env.example</code> to{" "}
+            <code className="bg-zinc-100 border border-[#E4E4E7] px-1.5 py-0.5 rounded text-xs">.env</code> and add your Firebase keys, then restart.
           </p>
         </div>
       </div>
@@ -358,6 +368,39 @@ export default function App() {
     }
   };
 
+  const handleToggleArchive = async (opp) => {
+    if (!currentUser || currentUser.uid !== opp.createdBy) return;
+    const nextStatus = opp.status === "published" ? "archived" : "published";
+    try {
+      await updateDoc(doc(db, "opportunities", opp.id), {
+        status: nextStatus,
+        updatedAt: serverTimestamp()
+      });
+      await fetchOpportunities();
+      showToast(nextStatus === "archived" ? "Opportunity archived." : "Opportunity republished.");
+    } catch {
+      showToast("Could not update opportunity status.");
+    }
+  };
+
+  const handleDeleteOpportunity = async (opp) => {
+    if (!currentUser || currentUser.uid !== opp.createdBy) return false;
+    const confirmed = window.confirm(
+      `Permanently delete "${opp.title || "this opportunity"}" (${opp.company || "Unknown"})? This cannot be undone.`
+    );
+    if (!confirmed) return false;
+    try {
+      await deleteDoc(doc(db, "opportunities", opp.id));
+      if (viewerOpp?.id === opp.id) setViewerOpp(null);
+      setOpportunities((prev) => prev.filter((o) => o.id !== opp.id));
+      showToast("Opportunity deleted permanently.");
+      return true;
+    } catch {
+      showToast("Could not delete opportunity.");
+      return false;
+    }
+  };
+
   const handleSelectUploadRole = (role) => {
     setSelectedUploadRole(role);
     setRoleModalOpen(false);
@@ -390,33 +433,45 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen transition-colors duration-200 pb-24 md:pb-10 ${
-        dark ? "bg-slate-950 text-slate-100" : "bg-gradient-to-b from-indigo-50/40 via-slate-50 to-slate-50 text-slate-900"
+      className={`min-h-screen transition-colors duration-200 pb-24 md:pb-12 ${
+        dark ? "bg-[#09090B] text-zinc-100" : "bg-[#F6F6F4] text-[#18181B]"
       }`}
     >
-      {/* Top Bar */}
+      {/* Frosted Sticky Header */}
       <header
-        className={`sticky top-0 z-30 border-b backdrop-blur-md ${
-          dark ? "bg-slate-950/90 border-slate-800" : "bg-white/90 border-slate-200/80"
+        className={`sticky top-0 z-30 border-b backdrop-blur-xl transition-colors ${
+          dark
+            ? "bg-[#09090B]/80 border-white/[0.08]"
+            : "bg-[#F6F6F4]/80 border-[#E4E4E7]"
         }`}
       >
-        <div className="max-w-4xl mx-auto px-3.5 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
-              className={`p-2 rounded-2xl transition ${dark ? "hover:bg-slate-800" : "hover:bg-slate-100"}`}
+              className={`p-2 rounded-lg transition-colors ${
+                dark ? "text-zinc-300 hover:bg-white/[0.07]" : "text-zinc-700 hover:bg-black/[0.05]"
+              }`}
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
+              type="button"
               onClick={() => goTab("home")}
-              className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight"
+              className="flex items-center gap-2.5 font-semibold text-[15px] tracking-[-0.02em]"
             >
-              <span className="w-8 h-8 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white grid place-items-center text-xs font-black shadow-sm">
+              <span
+                className={`w-7 h-7 rounded-lg grid place-items-center text-[11px] font-bold tracking-tight ${
+                  dark
+                    ? "bg-[#F4F4F5] text-[#09090B] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
+                    : "bg-[#18181B] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+                }`}
+              >
                 CF
               </span>
-              <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent">
+              <span className={dark ? "text-zinc-50" : "text-[#18181B]"}>
                 CampusFlow
               </span>
             </button>
@@ -425,17 +480,20 @@ export default function App() {
           <div className="flex items-center gap-2">
             {/* Dark Mode Toggle (Light default) */}
             <button
+              type="button"
               onClick={() => setDark((d) => !d)}
               aria-label="Toggle dark mode"
-              className={`relative w-12 h-7 rounded-full p-1 transition-colors border ${
-                dark ? "bg-slate-800 border-slate-700" : "bg-indigo-100/80 border-indigo-200"
+              className={`relative w-12 h-7 rounded-full p-0.5 transition-colors border ${
+                dark
+                  ? "bg-[#111113] border-white/[0.14]"
+                  : "bg-zinc-200/80 border-[#E4E4E7]"
               }`}
             >
               <span
-                className={`w-5 h-5 rounded-full grid place-items-center shadow-sm transform transition-transform ${
+                className={`w-5.5 h-5.5 rounded-full grid place-items-center shadow-sm transform transition-transform ${
                   dark
-                    ? "translate-x-5 bg-indigo-500 text-white"
-                    : "translate-x-0 bg-white text-amber-500"
+                    ? "translate-x-5 bg-[#F4F4F5] text-[#09090B]"
+                    : "translate-x-0 bg-white text-[#18181B]"
                 }`}
               >
                 {dark ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />}
@@ -443,24 +501,29 @@ export default function App() {
             </button>
 
             <button
+              type="button"
               onClick={() => goTab("resume")}
-              className="px-3 py-2 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-95"
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 ${
+                dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+              }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Create ur Resume</span>
+              <span className="hidden sm:inline">Create ur Resume</span>
+              <span className="sm:hidden">Resume</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 py-5">
+      <main className="max-w-4xl mx-auto px-4 py-6">
         <Routes>
           <Route
             path="/opp/:id"
             element={
               <OpportunityDetailRoute
                 opportunities={opportunities}
+                currentUser={currentUser}
                 savedIds={savedIds}
                 appliedIds={appliedIds}
                 dark={dark}
@@ -468,6 +531,8 @@ export default function App() {
                 onOpenLink={handleOpenLink}
                 onToggleApplied={handleToggleApplied}
                 onShare={handleShare}
+                onToggleArchive={handleToggleArchive}
+                onDelete={handleDeleteOpportunity}
               />
             }
           />
@@ -484,6 +549,8 @@ export default function App() {
                     opportunities={opportunities}
                     dark={dark}
                     onPublished={fetchOpportunities}
+                    onToggleArchive={handleToggleArchive}
+                    onDelete={handleDeleteOpportunity}
                     onToast={showToast}
                   />
                 )}
@@ -493,21 +560,30 @@ export default function App() {
                 )}
 
                 {activeTab === "profile" && currentUser && (
-                  <div className={`rounded-3xl border p-6 space-y-4 ${dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
-                    <h1 className="text-lg font-extrabold">Profile</h1>
-                    <div className="space-y-1 text-sm">
-                      <p className="font-bold">{currentUser.displayName || "User"}</p>
-                      <p className="text-slate-500">{currentUser.email}</p>
+                  <div
+                    className={`rounded-xl border p-6 space-y-4 ${
+                      dark ? "surface-dark text-zinc-100" : "surface-light text-[#18181B]"
+                    }`}
+                  >
+                    <h1 className="text-lg font-semibold tracking-tight">Profile</h1>
+                    <div className="space-y-0.5 text-sm">
+                      <p className="font-semibold">{currentUser.displayName || "User"}</p>
+                      <p className={dark ? "text-zinc-400" : "text-zinc-500"}>{currentUser.email}</p>
                     </div>
                     <button
+                      type="button"
                       onClick={async () => {
                         await signOut(auth);
                         goTab("home");
                         showToast("Signed out.");
                       }}
-                      className="px-4 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                      className={`px-4 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                        dark
+                          ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
+                          : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      }`}
                     >
-                      <LogOut className="w-4 h-4" /> Sign Out
+                      <LogOut className="w-3.5 h-3.5" /> Sign Out
                     </button>
                   </div>
                 )}
@@ -517,36 +593,47 @@ export default function App() {
                     {/* Search + Filters */}
                     <div className="flex gap-2">
                       <div className="relative flex-1">
-                        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <Search
+                          className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${
+                            dark ? "text-zinc-500" : "text-zinc-400"
+                          }`}
+                        />
                         <input
                           type="text"
                           placeholder="Search role, company, skill..."
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
-                          className={`w-full pl-10 pr-3.5 py-2.5 rounded-2xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${
+                          className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm outline-none transition-colors ${
                             dark
-                              ? "bg-slate-900 border-slate-800 text-white placeholder-slate-500"
-                              : "bg-white border-slate-200 text-slate-900"
+                              ? "surface-dark text-zinc-100 placeholder-zinc-500 focus:border-zinc-400"
+                              : "surface-light text-[#18181B] placeholder-zinc-400 focus:border-[#18181B]"
                           }`}
                         />
                       </div>
                       <button
+                        type="button"
                         onClick={() => {
                           setFiltersOpen((v) => !v);
                           setOpenDropdown("");
                         }}
-                        className={`px-4 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 transition ${
+                        className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors ${
                           filtersOpen || activeFilterCount > 0
-                            ? "bg-gradient-to-r from-indigo-600 to-violet-600 border-transparent text-white shadow-sm"
+                            ? dark
+                              ? "btn-obsidian-dark border-transparent"
+                              : "btn-obsidian-light border-transparent"
                             : dark
-                            ? "bg-slate-900 border-slate-800 text-slate-200"
-                            : "bg-white border-slate-200 text-slate-700"
+                            ? "surface-dark text-zinc-200 hover:border-white/[0.18]"
+                            : "surface-light text-[#18181B] hover:border-zinc-300"
                         }`}
                       >
                         <SlidersHorizontal className="w-4 h-4" />
                         Filters
                         {activeFilterCount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-white/25 text-[10px]">
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums ${
+                              dark ? "bg-black/15 text-[#09090B]" : "bg-white/20 text-white"
+                            }`}
+                          >
                             {activeFilterCount}
                           </span>
                         )}
@@ -556,11 +643,11 @@ export default function App() {
                     {/* Collapsible Heading-Box Filters Panel */}
                     {filtersOpen && (
                       <div
-                        className={`rounded-3xl border p-4 space-y-3 shadow-sm ${
-                          dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                        className={`rounded-xl border p-4 space-y-3 ${
+                          dark ? "surface-dark" : "surface-light"
                         }`}
                       >
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                           {filterBoxes.map((box) => {
                             const isExpanded = openFilterBox === box.key;
                             const val = stagedFilters[box.key];
@@ -569,16 +656,16 @@ export default function App() {
                             return (
                               <div
                                 key={box.key}
-                                className={`rounded-2xl border transition-all ${
+                                className={`rounded-lg border transition-colors ${
                                   isExpanded ? "col-span-2 sm:col-span-3" : ""
                                 } ${
                                   isExpanded
                                     ? dark
-                                      ? "border-indigo-500 bg-slate-800/70"
-                                      : "border-indigo-400 bg-indigo-50/40"
+                                      ? "border-white/[0.22] bg-white/[0.04]"
+                                      : "border-[#18181B] bg-[#F6F6F4]/80"
                                     : dark
-                                    ? "border-slate-800 bg-slate-800/40"
-                                    : "border-slate-200 bg-slate-50/80"
+                                    ? "border-white/[0.08] bg-white/[0.02]"
+                                    : "border-[#E4E4E7] bg-[#F6F6F4]/50"
                                 }`}
                               >
                                 <button
@@ -587,15 +674,21 @@ export default function App() {
                                   className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left"
                                 >
                                   <div className="min-w-0">
-                                    <p className="text-xs font-bold truncate">{box.label}</p>
+                                    <p className="text-xs font-semibold truncate">{box.label}</p>
                                     {hasVal && (
-                                      <p className="text-[11px] font-semibold text-indigo-500 truncate">{val}</p>
+                                      <p
+                                        className={`text-[11px] font-medium truncate tabular-nums ${
+                                          dark ? "text-zinc-300" : "text-zinc-600"
+                                        }`}
+                                      >
+                                        {val}
+                                      </p>
                                     )}
                                   </div>
                                   {isExpanded ? (
-                                    <ChevronUp className="w-4 h-4 text-indigo-500 shrink-0" />
+                                    <ChevronUp className={`w-4 h-4 shrink-0 ${dark ? "text-zinc-200" : "text-[#18181B]"}`} />
                                   ) : (
-                                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+                                    <ChevronDown className="w-4 h-4 text-zinc-400 shrink-0" />
                                   )}
                                 </button>
 
@@ -613,12 +706,14 @@ export default function App() {
                                               [box.key]: selected && box.key !== "cgpa" ? "" : opt
                                             }))
                                           }
-                                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors tabular-nums ${
                                             selected
-                                              ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
+                                              ? dark
+                                                ? "bg-[#F4F4F5] border-[#F4F4F5] text-[#09090B]"
+                                                : "bg-[#18181B] border-[#18181B] text-white"
                                               : dark
-                                              ? "bg-slate-900 text-slate-300 border border-slate-700"
-                                              : "bg-white text-slate-700 border border-slate-200"
+                                              ? "bg-[#09090B] text-zinc-300 border-white/[0.1] hover:border-white/[0.2]"
+                                              : "bg-white text-zinc-700 border-[#E4E4E7] hover:border-zinc-300"
                                           }`}
                                         >
                                           {opt}
@@ -640,7 +735,9 @@ export default function App() {
                               setAppliedFilters(DEFAULT_FILTERS);
                               setOpenFilterBox("");
                             }}
-                            className="text-xs font-bold text-slate-500 hover:text-rose-500 px-2"
+                            className={`text-xs font-medium px-2 transition-colors ${
+                              dark ? "text-zinc-400 hover:text-rose-400" : "text-zinc-500 hover:text-rose-600"
+                            }`}
                           >
                             Reset
                           </button>
@@ -651,7 +748,9 @@ export default function App() {
                               setFiltersOpen(false);
                               setOpenFilterBox("");
                             }}
-                            className="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white text-xs font-bold shadow-sm"
+                            className={`px-4 py-2 rounded-lg text-xs font-medium tabular-nums ${
+                              dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+                            }`}
                           >
                             Apply Filters{publishedOpps.length > 0 ? ` (${stagedMatchCount})` : ""}
                           </button>
@@ -665,38 +764,43 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setOpenDropdown(openDropdown === "suggested" ? "" : "suggested")}
-                          className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-1 transition ${
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-1 transition-colors ${
                             openDropdown === "suggested"
-                              ? "border-indigo-500"
+                              ? dark
+                                ? "surface-dark border-white/[0.25]"
+                                : "surface-light border-[#18181B]"
                               : dark
-                              ? "bg-slate-900 border-slate-800 text-slate-200"
-                              : "bg-white border-slate-200 text-slate-700"
+                              ? "surface-dark text-zinc-200 hover:border-white/[0.16]"
+                              : "surface-light text-zinc-700 hover:border-zinc-300"
                           }`}
                         >
                           <span className="truncate">
                             By: {SUGGESTED_OPTIONS.find((s) => s.id === suggestedBy)?.label}
                           </span>
-                          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
                         </button>
                         {openDropdown === "suggested" && (
                           <div
-                            className={`absolute left-0 right-0 mt-1.5 rounded-2xl border p-1.5 shadow-xl z-30 ${
-                              dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                            className={`absolute left-0 right-0 mt-1.5 rounded-xl border p-1 shadow-xl z-30 ${
+                              dark ? "surface-dark" : "surface-light"
                             }`}
                           >
                             {SUGGESTED_OPTIONS.map((opt) => (
                               <button
+                                type="button"
                                 key={opt.id}
                                 onClick={() => {
                                   setSuggestedBy(opt.id);
                                   setOpenDropdown("");
                                 }}
-                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold ${
+                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                                   suggestedBy === opt.id
-                                    ? "bg-indigo-600 text-white"
+                                    ? dark
+                                      ? "bg-[#F4F4F5] text-[#09090B]"
+                                      : "bg-[#18181B] text-white"
                                     : dark
-                                    ? "text-slate-200 hover:bg-slate-800"
-                                    : "text-slate-700 hover:bg-slate-100"
+                                    ? "text-zinc-200 hover:bg-white/[0.06]"
+                                    : "text-zinc-700 hover:bg-[#F6F6F4]"
                                 }`}
                               >
                                 Suggested by {opt.label}
@@ -710,38 +814,43 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setOpenDropdown(openDropdown === "priority" ? "" : "priority")}
-                          className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-bold flex items-center justify-between gap-1 transition ${
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-1 transition-colors ${
                             openDropdown === "priority"
-                              ? "border-indigo-500"
+                              ? dark
+                                ? "surface-dark border-white/[0.25]"
+                                : "surface-light border-[#18181B]"
                               : dark
-                              ? "bg-slate-900 border-slate-800 text-slate-200"
-                              : "bg-white border-slate-200 text-slate-700"
+                              ? "surface-dark text-zinc-200 hover:border-white/[0.16]"
+                              : "surface-light text-zinc-700 hover:border-zinc-300"
                           }`}
                         >
                           <span className="truncate">
                             {PRIORITY_OPTIONS.find((p) => p.id === priority)?.label}
                           </span>
-                          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-zinc-400" />
                         </button>
                         {openDropdown === "priority" && (
                           <div
-                            className={`absolute left-0 right-0 mt-1.5 rounded-2xl border p-1.5 shadow-xl z-30 ${
-                              dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                            className={`absolute left-0 right-0 mt-1.5 rounded-xl border p-1 shadow-xl z-30 ${
+                              dark ? "surface-dark" : "surface-light"
                             }`}
                           >
                             {PRIORITY_OPTIONS.map((opt) => (
                               <button
+                                type="button"
                                 key={opt.id}
                                 onClick={() => {
                                   setPriority(opt.id);
                                   setOpenDropdown("");
                                 }}
-                                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold ${
+                                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                                   priority === opt.id
-                                    ? "bg-indigo-600 text-white"
+                                    ? dark
+                                      ? "bg-[#F4F4F5] text-[#09090B]"
+                                      : "bg-[#18181B] text-white"
                                     : dark
-                                    ? "text-slate-200 hover:bg-slate-800"
-                                    : "text-slate-700 hover:bg-slate-100"
+                                    ? "text-zinc-200 hover:bg-white/[0.06]"
+                                    : "text-zinc-700 hover:bg-[#F6F6F4]"
                                 }`}
                               >
                                 {opt.label}
@@ -754,30 +863,31 @@ export default function App() {
 
                     {/* Opportunity List */}
                     {loadingOpps ? (
-                      <div className="space-y-4">
+                      <div className="space-y-3.5">
                         {[1, 2, 3].map((n) => (
                           <div
                             key={n}
-                            className={`h-44 rounded-3xl border animate-pulse ${
-                              dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                            className={`h-44 rounded-xl border animate-pulse ${
+                              dark ? "surface-dark" : "surface-light"
                             }`}
                           />
                         ))}
                       </div>
                     ) : visibleOpps.length === 0 ? (
                       <div
-                        className={`rounded-3xl border p-10 text-center text-sm ${
-                          dark ? "bg-slate-900 border-slate-800 text-slate-400" : "bg-white border-slate-200 text-slate-500"
+                        className={`rounded-xl border p-10 text-center text-sm ${
+                          dark ? "surface-dark text-zinc-400" : "surface-light text-zinc-500"
                         }`}
                       >
                         No opportunities found.
                       </div>
                     ) : (
-                      <div className="space-y-5 pt-1">
+                      <div className="space-y-3.5 pt-1">
                         {visibleOpps.map((opp) => (
                           <OpportunityCard
                             key={opp.id}
                             opp={opp}
+                            currentUser={currentUser}
                             isSaved={savedIds.includes(opp.id)}
                             isApplied={appliedIds.includes(opp.id)}
                             dark={dark}
@@ -785,6 +895,8 @@ export default function App() {
                             onOpenLink={handleOpenLink}
                             onToggleApplied={handleToggleApplied}
                             onShare={handleShare}
+                            onToggleArchive={handleToggleArchive}
+                            onDelete={handleDeleteOpportunity}
                           />
                         ))}
                       </div>
@@ -797,21 +909,36 @@ export default function App() {
         </Routes>
       </main>
 
-      {/* Left 3-Bar Navigation Drawer */}
+      {/* Left Navigation Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
           <aside
-            className={`relative z-10 w-72 max-w-[82vw] h-full flex flex-col justify-between p-5 shadow-2xl ${
-              dark ? "bg-slate-900 text-slate-100" : "bg-white text-slate-900"
+            className={`relative z-10 w-72 max-w-[82vw] h-full flex flex-col justify-between p-5 border-r shadow-2xl ${
+              dark
+                ? "bg-[#111113] border-white/[0.08] text-zinc-100"
+                : "bg-white border-[#E4E4E7] text-[#18181B]"
             }`}
           >
             <div className="space-y-5">
               <div className="flex items-center justify-between">
-                <span className="font-extrabold text-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
-                  CampusFlow
-                </span>
-                <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`w-7 h-7 rounded-lg grid place-items-center text-[11px] font-bold ${
+                      dark ? "bg-[#F4F4F5] text-[#09090B]" : "bg-[#18181B] text-white"
+                    }`}
+                  >
+                    CF
+                  </span>
+                  <span className="font-semibold text-[15px] tracking-tight">CampusFlow</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className={`p-1.5 rounded-lg transition-colors ${
+                    dark ? "text-zinc-400 hover:bg-white/[0.07] hover:text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-[#18181B]"
+                  }`}
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -825,14 +952,17 @@ export default function App() {
                   { id: "resume", label: "Create ur Resume", icon: FileText }
                 ].map(({ id, label, icon: Icon }) => (
                   <button
+                    type="button"
                     key={id}
                     onClick={() => goTab(id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition ${
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                       activeTab === id
-                        ? "bg-indigo-600 text-white"
+                        ? dark
+                          ? "bg-[#F4F4F5] text-[#09090B]"
+                          : "bg-[#18181B] text-white"
                         : dark
-                        ? "text-slate-300 hover:bg-slate-800"
-                        : "text-slate-700 hover:bg-slate-100"
+                        ? "text-zinc-300 hover:bg-white/[0.06]"
+                        : "text-zinc-700 hover:bg-[#F6F6F4]"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -842,13 +972,14 @@ export default function App() {
 
                 {!currentUser && studentName && (
                   <button
+                    type="button"
                     onClick={() => {
                       setDrawerOpen(false);
                       setPendingApplyOpp(null);
                       setNameModalOpen(true);
                     }}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold ${
-                      dark ? "text-slate-300 hover:bg-slate-800" : "text-slate-700 hover:bg-slate-100"
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      dark ? "text-zinc-300 hover:bg-white/[0.06]" : "text-zinc-700 hover:bg-[#F6F6F4]"
                     }`}
                   >
                     <User className="w-4 h-4" />
@@ -858,28 +989,34 @@ export default function App() {
 
                 {currentUser && (
                   <>
-                    <div className="my-2 border-t border-slate-500/20" />
+                    <div className={`my-2 border-t ${dark ? "border-white/[0.08]" : "border-[#E4E4E7]"}`} />
                     <button
+                      type="button"
                       onClick={() => goTab("stats")}
-                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === "stats"
-                          ? "bg-emerald-600 text-white"
+                          ? dark
+                            ? "bg-[#F4F4F5] text-[#09090B]"
+                            : "bg-[#18181B] text-white"
                           : dark
-                          ? "text-emerald-400 hover:bg-slate-800"
-                          : "text-emerald-700 hover:bg-emerald-50"
+                          ? "text-zinc-300 hover:bg-white/[0.06]"
+                          : "text-zinc-700 hover:bg-[#F6F6F4]"
                       }`}
                     >
                       <BarChart3 className="w-4 h-4" />
                       Data Statistics & Excel
                     </button>
                     <button
+                      type="button"
                       onClick={() => goTab("profile")}
-                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                         activeTab === "profile"
-                          ? "bg-indigo-600 text-white"
+                          ? dark
+                            ? "bg-[#F4F4F5] text-[#09090B]"
+                            : "bg-[#18181B] text-white"
                           : dark
-                          ? "text-slate-300 hover:bg-slate-800"
-                          : "text-slate-700 hover:bg-slate-100"
+                          ? "text-zinc-300 hover:bg-white/[0.06]"
+                          : "text-zinc-700 hover:bg-[#F6F6F4]"
                       }`}
                     >
                       <User className="w-4 h-4" />
@@ -890,13 +1027,16 @@ export default function App() {
               </nav>
             </div>
 
-            <div className="space-y-2.5 pt-4 border-t border-slate-500/15">
+            <div className={`space-y-2.5 pt-4 border-t ${dark ? "border-white/[0.08]" : "border-[#E4E4E7]"}`}>
               <button
+                type="button"
                 onClick={() => {
                   setDrawerOpen(false);
                   setRoleModalOpen(true);
                 }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25"
+                className={`w-full py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 ${
+                  dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+                }`}
               >
                 <Upload className="w-4 h-4" />
                 Upload Opportunity
@@ -908,31 +1048,38 @@ export default function App() {
 
       {/* Upload Role Selector Modal */}
       {roleModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
           <div
-            className={`w-full max-w-sm rounded-3xl border p-5 shadow-2xl space-y-3 ${
-              dark ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-slate-200 text-slate-900"
+            className={`w-full max-w-sm rounded-xl border p-5 shadow-2xl space-y-3 ${
+              dark ? "surface-dark text-zinc-100" : "surface-light text-[#18181B]"
             }`}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-base">Upload Opportunity As</h3>
-              <button onClick={() => setRoleModalOpen(false)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
-                <X className="w-5 h-5" />
+              <h3 className="font-semibold text-base tracking-tight">Upload Opportunity As</h3>
+              <button
+                type="button"
+                onClick={() => setRoleModalOpen(false)}
+                className={`p-1.5 rounded-lg transition-colors ${
+                  dark ? "text-zinc-400 hover:bg-white/[0.07] hover:text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-[#18181B]"
+                }`}
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
             <div className="space-y-2">
               {UPLOAD_ROLES.map((r) => (
                 <button
+                  type="button"
                   key={r.id}
                   onClick={() => handleSelectUploadRole(r)}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition ${
+                  className={`w-full text-left p-3.5 rounded-lg border transition-colors ${
                     dark
-                      ? "border-slate-800 bg-slate-800/60 hover:border-indigo-500"
-                      : "border-slate-200 bg-slate-50/80 hover:border-indigo-400 hover:bg-indigo-50/40"
+                      ? "border-white/[0.09] bg-white/[0.02] hover:border-white/[0.22] hover:bg-white/[0.05]"
+                      : "border-[#E4E4E7] bg-[#F6F6F4]/60 hover:border-[#18181B] hover:bg-white"
                   }`}
                 >
-                  <p className="font-bold text-sm">{r.label}</p>
-                  <p className="text-xs text-slate-500">{r.desc}</p>
+                  <p className="font-semibold text-sm">{r.label}</p>
+                  <p className={`text-xs mt-0.5 ${dark ? "text-zinc-400" : "text-zinc-500"}`}>{r.desc}</p>
                 </button>
               ))}
             </div>
@@ -942,8 +1089,8 @@ export default function App() {
 
       {/* Conditional Mobile Bottom Navigation */}
       <nav
-        className={`fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-md md:hidden ${
-          dark ? "bg-slate-950/95 border-slate-800" : "bg-white/95 border-slate-200"
+        className={`fixed bottom-0 inset-x-0 z-30 border-t backdrop-blur-xl md:hidden ${
+          dark ? "bg-[#09090B]/90 border-white/[0.08]" : "bg-[#F6F6F4]/90 border-[#E4E4E7]"
         }`}
       >
         <div className={`grid h-16 ${currentUser ? "grid-cols-5" : "grid-cols-4"}`}>
@@ -955,13 +1102,20 @@ export default function App() {
             ...(currentUser ? [{ id: "profile", label: "Profile", icon: User }] : [])
           ].map(({ id, label, icon: Icon }) => (
             <button
+              type="button"
               key={id}
               onClick={() => goTab(id)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
-                activeTab === id ? "text-indigo-500" : "text-slate-500"
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                activeTab === id
+                  ? dark
+                    ? "text-zinc-50"
+                    : "text-[#18181B]"
+                  : dark
+                  ? "text-zinc-500"
+                  : "text-zinc-400"
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-4.5 h-4.5" />
               {label}
             </button>
           ))}
@@ -1008,7 +1162,13 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl">
+        <div
+          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg text-xs font-medium shadow-xl border ${
+            dark
+              ? "bg-[#F4F4F5] text-[#09090B] border-white"
+              : "bg-[#18181B] text-white border-zinc-800"
+          }`}
+        >
           {toast}
         </div>
       )}
@@ -1018,15 +1178,19 @@ export default function App() {
 
 function OpportunityDetailRoute({
   opportunities,
+  currentUser,
   savedIds,
   appliedIds,
   dark,
   onToggleSave,
   onOpenLink,
   onToggleApplied,
-  onShare
+  onShare,
+  onToggleArchive,
+  onDelete
 }) {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [opp, setOpp] = useState(() => opportunities.find((o) => o.id === id) || null);
   const [loading, setLoading] = useState(!opp);
 
@@ -1046,70 +1210,214 @@ function OpportunityDetailRoute({
   }, [id, opportunities]);
 
   if (loading) {
-    return <div className="h-64 rounded-3xl bg-slate-200/50 animate-pulse" />;
+    return (
+      <div
+        className={`h-64 rounded-xl border animate-pulse ${
+          dark ? "surface-dark" : "surface-light"
+        }`}
+      />
+    );
   }
 
   if (!opp) {
     return (
       <div className="p-8 text-center space-y-3">
-        <p className="font-bold">Opportunity not found.</p>
-        <Link to="/" className="text-sm font-bold text-indigo-500">← Back to Home</Link>
+        <p className="font-semibold">Opportunity not found.</p>
+        <Link
+          to="/"
+          className={`text-sm font-medium inline-flex items-center gap-1 ${
+            dark ? "text-zinc-300 hover:text-white" : "text-zinc-700 hover:text-[#18181B]"
+          }`}
+        >
+          ← Back to Home
+        </Link>
       </div>
     );
   }
 
   const isSaved = savedIds.includes(opp.id);
   const isApplied = appliedIds.includes(opp.id);
+  const isOwner = Boolean(currentUser?.uid && opp.createdBy && currentUser.uid === opp.createdBy);
+  const isArchived = opp.status === "archived";
+  const deadlineStatus = getDeadlineStatus(opp.deadline);
+
+  const deadlineColor =
+    deadlineStatus === "expired"
+      ? dark
+        ? "text-rose-400"
+        : "text-rose-600"
+      : deadlineStatus === "closing_soon"
+      ? dark
+        ? "text-amber-400"
+        : "text-amber-700"
+      : dark
+      ? "text-zinc-100"
+      : "text-[#18181B]";
 
   return (
     <div className="space-y-4">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-500">
+      <Link
+        to="/"
+        className={`inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
+          dark ? "text-zinc-400 hover:text-zinc-100" : "text-zinc-600 hover:text-[#18181B]"
+        }`}
+      >
         <ArrowLeft className="w-4 h-4" /> Back
       </Link>
 
       <div
-        className={`rounded-3xl border p-6 space-y-5 ${
-          dark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white border-slate-200 text-slate-900"
+        className={`rounded-xl border p-6 space-y-5 ${
+          dark ? "surface-dark text-zinc-100" : "surface-light text-[#18181B]"
         }`}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-500">{opp.company}</p>
-            <h1 className="text-xl font-extrabold mt-0.5">{opp.title}</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <p
+                className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${
+                  dark ? "text-zinc-400" : "text-zinc-500"
+                }`}
+              >
+                {opp.company}
+              </p>
+              {isArchived && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                    dark
+                      ? "bg-zinc-800 border-zinc-700 text-zinc-400"
+                      : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                  }`}
+                >
+                  Archived
+                </span>
+              )}
+              {!isArchived && deadlineStatus === "expired" && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                    dark
+                      ? "bg-rose-500/10 border-rose-500/25 text-rose-400"
+                      : "bg-rose-50 border-rose-200 text-rose-700"
+                  }`}
+                >
+                  Expired
+                </span>
+              )}
+              {!isArchived && deadlineStatus === "closing_soon" && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                    dark
+                      ? "bg-amber-500/10 border-amber-500/25 text-amber-400"
+                      : "bg-amber-50 border-amber-200 text-amber-700"
+                  }`}
+                >
+                  Closing Soon
+                </span>
+              )}
+              {!isArchived && deadlineStatus === "open" && (
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                    dark
+                      ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                      : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  }`}
+                >
+                  Open
+                </span>
+              )}
+            </div>
+            <h1 className="text-xl font-semibold tracking-tight mt-1">{opp.title}</h1>
           </div>
           <div className="flex gap-1.5">
-            <button onClick={() => onToggleSave(opp.id)} className={`p-2 rounded-2xl border ${isSaved ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-500/25"}`}>
+            <button
+              type="button"
+              onClick={() => onToggleSave(opp.id)}
+              aria-label={isSaved ? "Unsave" : "Save"}
+              className={`p-2 rounded-lg border transition-colors ${
+                isSaved
+                  ? dark
+                    ? "bg-[#F4F4F5] border-[#F4F4F5] text-[#09090B]"
+                    : "bg-[#18181B] border-[#18181B] text-white"
+                  : dark
+                  ? "border-white/[0.1] text-zinc-400 hover:text-white"
+                  : "border-[#E4E4E7] text-zinc-500 hover:text-[#18181B]"
+              }`}
+            >
               <Bookmark className="w-4 h-4" fill={isSaved ? "currentColor" : "none"} />
             </button>
-            <button onClick={() => onShare(opp)} className="p-2 rounded-2xl border border-slate-500/25">
+            <button
+              type="button"
+              onClick={() => onShare(opp)}
+              aria-label="Share"
+              className={`p-2 rounded-lg border transition-colors ${
+                dark
+                  ? "border-white/[0.1] text-zinc-400 hover:text-white"
+                  : "border-[#E4E4E7] text-zinc-500 hover:text-[#18181B]"
+              }`}
+            >
               <Share2 className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 rounded-2xl text-xs ${dark ? "bg-slate-800/70" : "bg-slate-50"}`}>
-          <div><p className="text-slate-500">Stipend</p><p className="font-bold mt-0.5">{opp.stipend || "Not specified"}</p></div>
-          <div><p className="text-slate-500">Type</p><p className="font-bold mt-0.5">{opp.type || "Not specified"}</p></div>
-          <div><p className="text-slate-500">Location</p><p className="font-bold mt-0.5">{opp.location || "Not specified"}</p></div>
-          <div><p className="text-slate-500">Deadline</p><p className="font-bold text-rose-500 mt-0.5">{formatDateShort(opp.deadline)}</p></div>
-          <div><p className="text-slate-500">Duration</p><p className="font-bold mt-0.5">{opp.duration || "Not specified"}</p></div>
-          <div><p className="text-slate-500">Min CGPA</p><p className="font-bold mt-0.5">{opp.minCgpa || "Any"}</p></div>
-          <div className="col-span-2"><p className="text-slate-500">Departments</p><p className="font-bold mt-0.5">{(opp.departments || []).join(", ") || "All"}</p></div>
+        <div
+          className={`grid grid-cols-2 sm:grid-cols-4 gap-3.5 p-4 rounded-lg border text-xs ${
+            dark
+              ? "bg-white/[0.02] border-white/[0.08]"
+              : "bg-[#F6F6F4] border-[#E4E4E7]"
+          }`}
+        >
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Stipend</p>
+            <p className="font-semibold tabular-nums mt-0.5">{opp.stipend || "Not specified"}</p>
+          </div>
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Type</p>
+            <p className="font-semibold mt-0.5">{opp.type || "Not specified"}</p>
+          </div>
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Location</p>
+            <p className="font-semibold mt-0.5">{opp.location || "Not specified"}</p>
+          </div>
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Deadline</p>
+            <p className={`font-semibold tabular-nums mt-0.5 ${deadlineColor}`}>
+              {formatDateShort(opp.deadline)}
+            </p>
+          </div>
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Duration</p>
+            <p className="font-semibold mt-0.5">{opp.duration || "Not specified"}</p>
+          </div>
+          <div>
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Min CGPA</p>
+            <p className="font-semibold tabular-nums mt-0.5">{opp.minCgpa || "Any"}</p>
+          </div>
+          <div className="col-span-2">
+            <p className={dark ? "text-zinc-500" : "text-zinc-500"}>Departments</p>
+            <p className="font-semibold mt-0.5">{(opp.departments || []).join(", ") || "All"}</p>
+          </div>
         </div>
 
         <div className="space-y-3 text-sm">
           <div>
-            <h2 className="font-bold mb-1">Description</h2>
-            <p className={`whitespace-pre-line ${dark ? "text-slate-300" : "text-slate-600"}`}>
+            <h2 className="font-semibold mb-1">Description</h2>
+            <p className={`whitespace-pre-line leading-relaxed ${dark ? "text-zinc-300" : "text-zinc-600"}`}>
               {opp.description || "Not specified"}
             </p>
           </div>
           {opp.skills?.length > 0 && (
             <div>
-              <h2 className="font-bold mb-1.5">Skills</h2>
+              <h2 className="font-semibold mb-1.5">Skills</h2>
               <div className="flex flex-wrap gap-1.5">
                 {opp.skills.map((s) => (
-                  <span key={s} className={`px-2.5 py-1 rounded-xl text-xs font-semibold ${dark ? "bg-slate-800 text-slate-200" : "bg-slate-100 text-slate-800"}`}>
+                  <span
+                    key={s}
+                    className={`px-2.5 py-1 rounded-md border text-xs font-medium ${
+                      dark
+                        ? "bg-white/[0.04] border-white/[0.09] text-zinc-200"
+                        : "bg-[#F6F6F4] border-[#E4E4E7] text-zinc-800"
+                    }`}
+                  >
                     {s}
                   </span>
                 ))}
@@ -1118,28 +1426,82 @@ function OpportunityDetailRoute({
           )}
         </div>
 
-        <div className="flex gap-2.5 pt-2">
+        <div className="flex flex-wrap gap-2.5 pt-2">
           <button
+            type="button"
             onClick={() => onOpenLink(opp)}
             disabled={!opp.applyUrl}
-            className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md"
+            className={`flex-1 min-w-[160px] py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 disabled:opacity-40 ${
+              dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+            }`}
           >
             Open & View <ExternalLink className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => onToggleApplied(opp)}
-            className={`px-5 py-3 rounded-2xl font-bold text-sm flex items-center gap-1.5 border ${
+            className={`px-5 py-2.5 rounded-lg font-medium text-sm flex items-center gap-1.5 border transition-colors ${
               isApplied
-                ? "bg-emerald-600 border-emerald-600 text-white"
+                ? "bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700"
                 : dark
-                ? "bg-slate-800 border-slate-700 text-slate-200"
-                : "bg-emerald-50 border-emerald-200 text-emerald-700"
+                ? "bg-transparent border-white/[0.12] text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-400"
+                : "bg-white border-[#E4E4E7] text-[#18181B] hover:border-emerald-500/50 hover:text-emerald-700 hover:bg-emerald-50/50"
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            {isApplied ? "Applied ✓" : "Applied"}
+            {isApplied ? "Applied" : "Mark Applied"}
           </button>
         </div>
+
+        {isOwner && (
+          <div
+            className={`pt-4 border-t flex flex-wrap items-center justify-between gap-2 ${
+              dark ? "border-white/[0.08]" : "border-[#E4E4E7]"
+            }`}
+          >
+            <span className={`text-xs font-medium ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
+              Manage your upload
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onToggleArchive(opp)}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                  dark
+                    ? "border-white/[0.12] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]"
+                    : "border-[#E4E4E7] bg-[#F6F6F4] text-zinc-700 hover:bg-zinc-200/70"
+                }`}
+              >
+                {isArchived ? (
+                  <>
+                    <ArchiveRestore className="w-3.5 h-3.5" />
+                    Unarchive
+                  </>
+                ) : (
+                  <>
+                    <Archive className="w-3.5 h-3.5" />
+                    Archive
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const deleted = await onDelete(opp);
+                  if (deleted) navigate("/");
+                }}
+                className={`px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                  dark
+                    ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
+                    : "border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100"
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

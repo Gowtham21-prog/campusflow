@@ -27,7 +27,7 @@ service cloud.firestore {
         request.resource.data.get('appliedCount', 0) >= resource.data.get('appliedCount', 0) - 1
       );
 
-      allow delete: if false;
+      allow delete: if isSignedInUser() && resource.data.createdBy == request.auth.uid;
     }
 
     // Unique per-device view logs (deterministic ID: oppId_deviceId)

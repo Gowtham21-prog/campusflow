@@ -106,22 +106,26 @@ ${rawText}`
       parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
     }
 
-    const primary = env.GEMINI_MODEL || "gemini-2.5-flash";
-    const models = [primary, "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+    const primary = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+    const models = [...new Set([primary, "gemini-3.6-flash", "gemini-3.8-flash"])];
+    let lastStatus = 502;
     let lastError = "";
+    const errors = [];
 
     for (const model of models) {
       const geminiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
           body: JSON.stringify({
             contents: [{ parts }],
             generationConfig: {
               responseMimeType: "application/json",
-              responseSchema: EXTRACTION_SCHEMA,
-              temperature: 0.1
+              responseSchema: EXTRACTION_SCHEMA
             }
           })
         }
@@ -134,13 +138,27 @@ ${rawText}`
         return json({ data: JSON.parse(text), model }, 200);
       }
 
-      lastError = await geminiRes.text();
-      if (geminiRes.status !== 429 && geminiRes.status !== 503 && geminiRes.status !== 404) {
-        return json({ error: `Gemini error (${geminiRes.status})`, details: lastError }, geminiRes.status);
+      lastStatus = geminiRes.status;
+      const rawErr = await geminiRes.text();
+      let errMsg = rawErr;
+      try {
+        const parsed = JSON.parse(rawErr);
+        errMsg = parsed?.error?.message || rawErr;
+      } catch {
+        // Keep raw text when response body is not JSON
       }
+      lastError = errMsg || `HTTP ${lastStatus}`;
+      errors.push({ model, status: lastStatus, message: lastError });
     }
 
-    return json({ error: "AI rate limit reached. Try again shortly.", details: lastError }, 429);
+    return json(
+      {
+        error: `Gemini error (${lastStatus}): ${lastError}`,
+        details: lastError,
+        attempts: errors
+      },
+      lastStatus
+    );
   } catch (err) {
     return json({ error: err.message || "Extraction error" }, 500);
   }

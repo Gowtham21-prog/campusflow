@@ -52,9 +52,18 @@ export function parseStipendValue(str) {
 }
 
 export function isExpiringSoon(deadline) {
-  if (!deadline || !/^\d{4}-\d{2}-\d{2}/.test(String(deadline))) return false;
-  const diff = (new Date(deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-  return diff >= -1 && diff <= 5;
+  return getDeadlineStatus(deadline) === "closing_soon";
+}
+
+export function getDeadlineStatus(deadline) {
+  if (!deadline || !/^\d{4}-\d{2}-\d{2}/.test(String(deadline))) return null;
+  const datePart = String(deadline).slice(0, 10);
+  const endOfDay = new Date(`${datePart}T23:59:59`).getTime();
+  if (Number.isNaN(endOfDay)) return null;
+  const diffDays = (endOfDay - Date.now()) / (1000 * 60 * 60 * 24);
+  if (diffDays < 0) return "expired";
+  if (diffDays <= 5) return "closing_soon";
+  return "open";
 }
 
 export function normalizeUrl(url) {
@@ -169,15 +178,15 @@ export function downloadResumePdf(r) {
 <meta charset="utf-8" />
 <title>${escapeHtml(r.fullName)} — Resume</title>
 <style>
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 32px; line-height: 1.45; font-size: 13px; }
-  h1 { margin: 0; font-size: 24px; letter-spacing: -0.3px; }
-  .meta { color: #475569; margin-top: 4px; font-size: 12px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: #3730a3; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 3px; margin: 18px 0 8px; }
+  body { font-family: "Inter", "Segoe UI", Arial, sans-serif; color: #18181b; margin: 32px; line-height: 1.45; font-size: 13px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -0.4px; }
+  .meta { color: #52525b; margin-top: 4px; font-size: 12px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.9px; color: #18181b; border-bottom: 1px solid #e4e4e7; padding-bottom: 4px; margin: 18px 0 8px; }
   .row { display: flex; justify-content: space-between; font-weight: 700; }
-  .sub { color: #475569; font-size: 12px; }
+  .sub { color: #52525b; font-size: 12px; }
   .item { margin-bottom: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { background: #f1f5f9; padding: 3px 8px; border-radius: 4px; font-size: 12px; }
+  .chip { background: #f4f4f5; border: 1px solid #e4e4e7; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
 </style>
 </head>
 <body>

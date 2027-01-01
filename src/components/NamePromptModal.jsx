@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Sparkles } from "lucide-react";
+import { X, User } from "lucide-react";
 
 export default function NamePromptModal({ initialName, dark, onSave, onClose }) {
   const [name, setName] = useState(initialName || "");
@@ -15,25 +15,35 @@ export default function NamePromptModal({ initialName, dark, onSave, onClose }) 
     onSave(cleaned);
   };
 
-  const card = dark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+  const card = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
   const input = dark
-    ? "bg-slate-800 border-slate-700 text-white placeholder-slate-400"
-    : "bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400";
+    ? "bg-[#09090B] border-white/[0.12] text-zinc-100 placeholder-zinc-500 focus:border-zinc-400"
+    : "bg-white border-[#E4E4E7] text-[#18181B] placeholder-zinc-400 focus:border-[#18181B]";
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
       <form
         onSubmit={submit}
-        className={`w-full max-w-xs rounded-3xl border p-5 shadow-2xl space-y-4 ${card}`}
+        className={`w-full max-w-xs rounded-xl p-5 shadow-2xl space-y-4 ${card}`}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white grid place-items-center shadow-sm">
-              <Sparkles className="w-4 h-4" />
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`w-8 h-8 rounded-lg grid place-items-center ${
+                dark ? "bg-[#F4F4F5] text-[#09090B]" : "bg-[#18181B] text-white"
+              }`}
+            >
+              <User className="w-4 h-4" />
             </span>
-            <h3 className="font-extrabold text-base">Your Name</h3>
+            <h3 className="font-semibold text-base tracking-tight">Your Name</h3>
           </div>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`p-1.5 rounded-lg transition-colors ${
+              dark ? "text-zinc-400 hover:bg-white/[0.08] hover:text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-[#18181B]"
+            }`}
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -48,14 +58,16 @@ export default function NamePromptModal({ initialName, dark, onSave, onClose }) 
             setName(e.target.value);
             if (err) setErr("");
           }}
-          className={`w-full px-4 py-3 rounded-2xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${input}`}
+          className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
         />
 
-        {err && <p className="text-xs text-rose-500 font-medium">{err}</p>}
+        {err && <p className={`text-xs font-medium ${dark ? "text-rose-400" : "text-rose-600"}`}>{err}</p>}
 
         <button
           type="submit"
-          className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white font-bold text-sm shadow-md"
+          className={`w-full py-2.5 rounded-lg font-medium text-sm ${
+            dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+          }`}
         >
           Confirm Applied
         </button>

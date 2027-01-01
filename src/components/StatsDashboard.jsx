@@ -44,19 +44,24 @@ export default function StatsDashboard({ opportunities, dark }) {
     }
   };
 
-  const card = dark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white border-slate-200 text-slate-900";
-  const select = dark ? "bg-slate-900 border-slate-700 text-slate-200" : "bg-white border-slate-200 text-slate-700";
+  const card = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
+  const select = dark
+    ? "bg-[#111113] border-white/[0.12] text-zinc-200 focus:border-zinc-400 outline-none"
+    : "bg-white border-[#E4E4E7] text-[#18181B] focus:border-[#18181B] outline-none";
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={`text-lg font-extrabold ${dark ? "text-white" : "text-slate-900"}`}>
+        <h1 className={`text-xl font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-[#18181B]"}`}>
           Data Statistics & Excel Sheet
         </h1>
         <button
+          type="button"
           onClick={handleDownload}
           disabled={exporting}
-          className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+          className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-50 ${
+            dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+          }`}
         >
           <Download className="w-4 h-4" />
           {exporting ? "Generating..." : "Download Excel (.xlsx)"}
@@ -65,14 +70,14 @@ export default function StatsDashboard({ opportunities, dark }) {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Opportunities", val: opportunities.length, color: "text-indigo-500" },
-          { label: "Total Views", val: totalViews, color: "text-violet-500" },
-          { label: "Total Applied", val: filteredApps.length, color: "text-emerald-500" },
-          { label: "Unique Students", val: uniqueStudents, color: "text-fuchsia-500" }
+          { label: "Opportunities", val: opportunities.length, tone: dark ? "text-zinc-50" : "text-[#18181B]" },
+          { label: "Total Views", val: totalViews, tone: dark ? "text-zinc-50" : "text-[#18181B]" },
+          { label: "Total Applied", val: filteredApps.length, tone: dark ? "text-emerald-400" : "text-emerald-700" },
+          { label: "Unique Students", val: uniqueStudents, tone: dark ? "text-zinc-50" : "text-[#18181B]" }
         ].map((m) => (
-          <div key={m.label} className={`rounded-3xl border p-4 ${card}`}>
-            <p className="text-xs text-slate-500 font-medium">{m.label}</p>
-            <p className={`text-2xl font-extrabold mt-1 ${m.color}`}>{m.val}</p>
+          <div key={m.label} className={`rounded-xl p-4 ${card}`}>
+            <p className={`text-xs font-medium ${dark ? "text-zinc-400" : "text-zinc-500"}`}>{m.label}</p>
+            <p className={`text-2xl font-semibold tracking-tight tabular-nums mt-1.5 ${m.tone}`}>{m.val}</p>
           </div>
         ))}
       </div>
@@ -80,7 +85,7 @@ export default function StatsDashboard({ opportunities, dark }) {
       <select
         value={oppFilter}
         onChange={(e) => setOppFilter(e.target.value)}
-        className={`w-full sm:w-auto px-3.5 py-2.5 rounded-2xl border text-xs font-semibold ${select}`}
+        className={`w-full sm:w-auto px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${select}`}
       >
         <option value="ALL">All Opportunities</option>
         {opportunities.map((o) => (
@@ -90,26 +95,44 @@ export default function StatsDashboard({ opportunities, dark }) {
         ))}
       </select>
 
-      <div className={`rounded-3xl border overflow-x-auto ${card}`}>
+      <div className={`rounded-xl overflow-x-auto ${card}`}>
         <table className="w-full text-left text-xs">
-          <thead className={dark ? "bg-slate-800/70 text-slate-300" : "bg-slate-50 text-slate-600"}>
+          <thead
+            className={
+              dark
+                ? "bg-white/[0.03] text-zinc-400 border-b border-white/[0.08]"
+                : "bg-[#F6F6F4] text-zinc-600 border-b border-[#E4E4E7]"
+            }
+          >
             <tr>
-              <th className="p-3.5">Student Name</th>
-              <th className="p-3.5">Opportunity</th>
-              <th className="p-3.5">Applied Date</th>
+              <th className="p-3.5 font-medium">Student Name</th>
+              <th className="p-3.5 font-medium">Opportunity</th>
+              <th className="p-3.5 font-medium">Applied Date</th>
             </tr>
           </thead>
-          <tbody className={dark ? "divide-y divide-slate-800" : "divide-y divide-slate-100"}>
+          <tbody className={dark ? "divide-y divide-white/[0.06]" : "divide-y divide-[#E4E4E7]/80"}>
             {loading ? (
-              <tr><td colSpan={3} className="p-6 text-center text-slate-500">Loading...</td></tr>
+              <tr>
+                <td colSpan={3} className={`p-6 text-center ${dark ? "text-zinc-500" : "text-zinc-500"}`}>
+                  Loading...
+                </td>
+              </tr>
             ) : filteredApps.length === 0 ? (
-              <tr><td colSpan={3} className="p-6 text-center text-slate-500">No applications recorded yet.</td></tr>
+              <tr>
+                <td colSpan={3} className={`p-6 text-center ${dark ? "text-zinc-500" : "text-zinc-500"}`}>
+                  No applications recorded yet.
+                </td>
+              </tr>
             ) : (
               filteredApps.map((a) => (
                 <tr key={a.id}>
-                  <td className="p-3.5 font-semibold">{a.studentName}</td>
-                  <td className="p-3.5">{a.company} — {a.opportunityTitle}</td>
-                  <td className="p-3.5 text-slate-500">{formatDateShort(a.appliedAt)}</td>
+                  <td className="p-3.5 font-medium">{a.studentName}</td>
+                  <td className={`p-3.5 ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+                    {a.company} — {a.opportunityTitle}
+                  </td>
+                  <td className={`p-3.5 tabular-nums ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+                    {formatDateShort(a.appliedAt)}
+                  </td>
                 </tr>
               ))
             )}

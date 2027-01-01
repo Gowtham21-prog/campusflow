@@ -72,27 +72,33 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
     }
   };
 
-  const card = dark ? "bg-slate-900 border-slate-800 text-slate-100" : "bg-white border-slate-200 text-slate-900";
+  const card = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
   const input = dark
-    ? "bg-slate-800 border-slate-700 text-white placeholder-slate-400"
-    : "bg-white border-slate-300 text-slate-900 placeholder-slate-400";
+    ? "bg-[#09090B] border-white/[0.12] text-zinc-100 placeholder-zinc-500 focus:border-zinc-400"
+    : "bg-white border-[#E4E4E7] text-[#18181B] placeholder-zinc-400 focus:border-[#18181B]";
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-      <div className={`w-full max-w-sm rounded-3xl border p-5 shadow-2xl space-y-4 ${card}`}>
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div className={`w-full max-w-sm rounded-xl p-5 shadow-2xl space-y-4 ${card}`}>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold">
+            <h2 className="text-base font-semibold tracking-tight">
               {mode === "signin" ? "Sign In" : "Create Account"}
             </h2>
             {pendingRole && (
-              <p className="text-xs text-indigo-500 font-semibold mt-0.5">
+              <p className={`text-xs font-medium mt-0.5 ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
                 Uploading as {pendingRole.label}
               </p>
             )}
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-slate-500/10">
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={onClose}
+            className={`p-1.5 rounded-lg transition-colors ${
+              dark ? "text-zinc-400 hover:bg-white/[0.08] hover:text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-[#18181B]"
+            }`}
+          >
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -101,10 +107,10 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             type="button"
             onClick={handleGoogle}
             disabled={busy}
-            className={`w-full py-2.5 px-4 rounded-2xl border font-semibold text-sm flex items-center justify-center gap-2 transition ${
+            className={`w-full py-2.5 px-4 rounded-lg border font-medium text-sm flex items-center justify-center gap-2 transition-colors ${
               dark
-                ? "border-slate-700 bg-slate-800 hover:bg-slate-700 text-white"
-                : "border-slate-300 bg-white hover:bg-slate-50 text-slate-800"
+                ? "border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.07] text-zinc-100"
+                : "border-[#E4E4E7] bg-white hover:bg-[#F6F6F4] text-[#18181B]"
             }`}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -117,10 +123,10 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
           </button>
         )}
 
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <div className="h-px bg-slate-500/20 flex-1" />
+        <div className={`flex items-center gap-2 text-xs ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
+          <div className={`h-px flex-1 ${dark ? "bg-white/[0.08]" : "bg-[#E4E4E7]"}`} />
           <span>or email</span>
-          <div className="h-px bg-slate-500/20 flex-1" />
+          <div className={`h-px flex-1 ${dark ? "bg-white/[0.08]" : "bg-[#E4E4E7]"}`} />
         </div>
 
         <form onSubmit={handleEmailSubmit} className="space-y-3">
@@ -131,7 +137,7 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
               placeholder="Full Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full px-3.5 py-2.5 rounded-2xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${input}`}
+              className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
             />
           )}
           <input
@@ -140,7 +146,7 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             placeholder="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={`w-full px-3.5 py-2.5 rounded-2xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${input}`}
+            className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
           />
           <input
             type="password"
@@ -149,13 +155,15 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             placeholder="Password (min 6 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={`w-full px-3.5 py-2.5 rounded-2xl border text-sm outline-none focus:ring-2 focus:ring-indigo-500 ${input}`}
+            className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
           />
-          {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
+          {error && <p className={`text-xs font-medium ${dark ? "text-rose-400" : "text-rose-600"}`}>{error}</p>}
           <button
             type="submit"
             disabled={busy}
-            className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-sm shadow-md"
+            className={`w-full py-2.5 rounded-lg font-medium text-sm disabled:opacity-50 ${
+              dark ? "btn-obsidian-dark" : "btn-obsidian-light"
+            }`}
           >
             {busy ? "Please wait..." : mode === "signin" ? "Sign In" : "Register"}
           </button>
@@ -167,7 +175,9 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             setMode(mode === "signin" ? "register" : "signin");
             setError("");
           }}
-          className="w-full text-center text-xs font-semibold text-indigo-500"
+          className={`w-full text-center text-xs font-medium transition-colors ${
+            dark ? "text-zinc-400 hover:text-zinc-100" : "text-zinc-600 hover:text-[#18181B]"
+          }`}
         >
           {mode === "signin" ? "New account? Register" : "Have an account? Sign In"}
         </button>
