@@ -48,6 +48,10 @@ service cloud.firestore {
         request.resource.data.studentName is string &&
         request.resource.data.studentName.size() > 0 &&
         request.resource.data.studentName.size() <= 80 &&
+        (!('registerNumber' in request.resource.data) || (
+          request.resource.data.registerNumber is string &&
+          request.resource.data.registerNumber.size() <= 40
+        )) &&
         appId == request.resource.data.opportunityId + '_' + request.resource.data.deviceId;
       allow delete: if true;
     }

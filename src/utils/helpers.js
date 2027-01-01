@@ -66,6 +66,124 @@ export function getDeadlineStatus(deadline) {
   return "open";
 }
 
+function titleCaseCity(raw) {
+  const lower = raw.toLowerCase();
+  if (
+    lower === "remote" ||
+    lower === "online" ||
+    lower === "wfh" ||
+    lower === "work from home" ||
+    lower === "anywhere" ||
+    lower === "online / anywhere"
+  ) {
+    return "Remote";
+  }
+  if (
+    lower === "pan india" ||
+    lower === "pan-india" ||
+    lower === "across india" ||
+    lower === "all india"
+  ) {
+    return "Pan India";
+  }
+  if (lower === "bangalore") return "Bengaluru";
+  if (lower === "delhi ncr" || lower === "ncr" || lower === "delhi/ncr") return "Delhi NCR";
+  if (lower === "hyderbad") return "Hyderabad";
+  return raw
+    .split(/\s+/)
+    .map((word) => {
+      if (word.length <= 3 && word === word.toUpperCase() && /^[A-Z]+$/.test(word)) {
+        return word;
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+export function parseLocations(rawLocation) {
+  if (!rawLocation) return [];
+  const raw = Array.isArray(rawLocation) ? rawLocation.join(", ") : String(rawLocation);
+  const parts = raw
+    .replace(/\band\b/gi, ",")
+    .split(/[,/|;]+/)
+    .map((s) => s.replace(/^[\s\-–—]+|[\s\-–—]+$/g, "").trim())
+    .filter(Boolean);
+
+  const seen = new Set();
+  const result = [];
+  for (const part of parts) {
+    const normalized = titleCaseCity(part);
+    const key = normalized.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(normalized);
+    }
+  }
+  return result;
+}
+
+export function normalizeCategory(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "Internship";
+  const lower = s.toLowerCase();
+  if (lower.includes("hack")) return "Hackathon";
+  if (lower.includes("comp") || lower.includes("contest") || lower.includes("challenge")) return "Competition";
+  if (lower.includes("workshop") || lower.includes("bootcamp") || lower.includes("training")) return "Workshop";
+  if (lower.includes("event") || lower.includes("webinar") || lower.includes("summit") || lower.includes("meetup") || lower.includes("seminar")) return "Event";
+  if (lower.includes("scholar") || lower.includes("fellowship") || lower.includes("grant")) return "Scholarship";
+  if (lower.includes("full-time") || lower.includes("full time") || lower.includes("job") || lower.includes("placement") || lower.includes("fte")) return "Full-time/Job";
+  if (lower.includes("intern")) return "Internship";
+  return s;
+}
+
+export function getCategoryStyle(category, dark) {
+  const norm = normalizeCategory(category);
+  const map = {
+    Internship: {
+      light: "bg-sky-100/80 text-sky-800 border-sky-200/90",
+      dark: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+      icon: "text-sky-500"
+    },
+    Hackathon: {
+      light: "bg-amber-100/85 text-amber-900 border-amber-200/90",
+      dark: "bg-amber-500/15 text-amber-300 border-amber-400/30",
+      icon: "text-amber-500"
+    },
+    Competition: {
+      light: "bg-rose-100/80 text-rose-800 border-rose-200/90",
+      dark: "bg-rose-500/15 text-rose-300 border-rose-400/30",
+      icon: "text-rose-500"
+    },
+    Event: {
+      light: "bg-emerald-100/80 text-emerald-800 border-emerald-200/90",
+      dark: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+      icon: "text-emerald-500"
+    },
+    Workshop: {
+      light: "bg-emerald-100/80 text-emerald-800 border-emerald-200/90",
+      dark: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+      icon: "text-emerald-500"
+    },
+    Scholarship: {
+      light: "bg-orange-100/85 text-orange-800 border-orange-200/90",
+      dark: "bg-orange-500/15 text-orange-300 border-orange-400/30",
+      icon: "text-orange-500"
+    },
+    "Full-time/Job": {
+      light: "bg-teal-100/80 text-teal-800 border-teal-200/90",
+      dark: "bg-teal-500/15 text-teal-300 border-teal-400/30",
+      icon: "text-teal-500"
+    }
+  };
+  const fallback = {
+    light: "bg-[#F3ECE2] text-[#4A433B] border-[#E4DAD0]",
+    dark: "bg-[#2D2A32] text-[#E6DFD6] border-[#3F3B45]",
+    icon: "text-[#FF5A36]"
+  };
+  const entry = map[norm] || fallback;
+  return { label: norm, cls: dark ? entry.dark : entry.light, iconCls: entry.icon };
+}
+
 export function normalizeUrl(url) {
   const s = String(url || "").trim();
   if (!s) return "";

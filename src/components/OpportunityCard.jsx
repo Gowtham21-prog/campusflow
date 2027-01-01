@@ -12,9 +12,26 @@ import {
   Share2,
   Archive,
   ArchiveRestore,
-  Trash2
+  Trash2,
+  Briefcase,
+  Code2,
+  Trophy,
+  Sparkles,
+  Wrench,
+  GraduationCap,
+  Building2
 } from "lucide-react";
-import { formatDateShort, getDeadlineStatus } from "../utils/helpers";
+import { formatDateShort, getDeadlineStatus, getCategoryStyle, parseLocations } from "../utils/helpers";
+
+const CATEGORY_ICONS = {
+  Internship: Briefcase,
+  Hackathon: Code2,
+  Competition: Trophy,
+  Event: Sparkles,
+  Workshop: Wrench,
+  Scholarship: GraduationCap,
+  "Full-time/Job": Building2
+};
 
 export default function OpportunityCard({
   opp,
@@ -33,18 +50,25 @@ export default function OpportunityCard({
   const isOwner = Boolean(currentUser?.uid && opp.createdBy && currentUser.uid === opp.createdBy);
   const isArchived = opp.status === "archived";
 
+  const catStyle = getCategoryStyle(opp.category, dark);
+  const CatIcon = CATEGORY_ICONS[catStyle.label] || Briefcase;
+
+  const cities = parseLocations(opp.location);
+  const displayCities =
+    cities.length > 0 ? cities : opp.type === "Online" ? ["Remote"] : [];
+  const visibleCities = displayCities.slice(0, 3);
+  const extraCityCount = Math.max(0, displayCities.length - visibleCities.length);
+
   const surfaceCls = dark
-    ? "surface-dark card-lift-dark border text-zinc-100"
-    : "surface-light card-lift-light border text-[#18181B]";
+    ? "surface-dark card-lift-dark border text-[#F6F1EA]"
+    : "surface-light card-lift-light border text-[#24201C]";
 
   const iconBtnCls = (active) =>
     active
-      ? dark
-        ? "bg-[#F4F4F5] border-[#F4F4F5] text-[#09090B]"
-        : "bg-[#18181B] border-[#18181B] text-white"
+      ? "bg-[#FF5A36] border-[#FF5A36] text-white shadow-sm"
       : dark
-      ? "border-white/[0.1] bg-white/[0.02] text-zinc-400 hover:text-zinc-100 hover:border-white/[0.2]"
-      : "border-[#E4E4E7] bg-white text-zinc-500 hover:text-[#18181B] hover:border-zinc-300";
+      ? "border-[#2D2A32] bg-[#141316]/60 text-[#A9A0AE] hover:text-[#F6F1EA] hover:border-[#4A4452]"
+      : "border-[#ECE6DC] bg-[#FFFBF5] text-[#7A7065] hover:text-[#FF5A36] hover:border-[#FF5A36]/40";
 
   const deadlineTextCls =
     deadlineStatus === "expired"
@@ -53,20 +77,27 @@ export default function OpportunityCard({
         : "text-rose-600"
       : deadlineStatus === "closing_soon"
       ? dark
-        ? "text-amber-400"
+        ? "text-amber-300"
         : "text-amber-700"
       : dark
-      ? "text-zinc-300"
-      : "text-zinc-600";
+      ? "text-[#CEC7BE]"
+      : "text-[#574E45]";
 
   return (
-    <article className={`rounded-xl p-5 ${surfaceCls}`}>
+    <article className={`rounded-2xl p-5 ${surfaceCls}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${
-                dark ? "text-zinc-400" : "text-zinc-500"
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${catStyle.cls}`}
+            >
+              <CatIcon className={`w-3 h-3 ${catStyle.iconCls}`} />
+              {catStyle.label}
+            </span>
+
+            <span
+              className={`text-[11px] font-bold uppercase tracking-[0.06em] ml-0.5 ${
+                dark ? "text-[#B5AEA6]" : "text-[#7A7065]"
               }`}
             >
               {opp.company || "Not specified"}
@@ -74,10 +105,10 @@ export default function OpportunityCard({
 
             {opp.uploaderRoleLabel && (
               <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                   dark
-                    ? "bg-white/[0.04] border-white/[0.08] text-zinc-300"
-                    : "bg-[#F6F6F4] border-[#E4E4E7] text-zinc-600"
+                    ? "bg-[#252229] border-[#35313C] text-[#CEC7BE]"
+                    : "bg-[#FAF6F0] border-[#ECE6DC] text-[#6D6358]"
                 }`}
               >
                 {opp.uploaderRoleLabel}
@@ -86,20 +117,20 @@ export default function OpportunityCard({
 
             {isArchived ? (
               <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                   dark
-                    ? "bg-zinc-800/80 border-zinc-700 text-zinc-400"
-                    : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                    ? "bg-zinc-800 border-zinc-700 text-zinc-400"
+                    : "bg-stone-100 border-stone-200 text-stone-600"
                 }`}
               >
                 Archived
               </span>
             ) : deadlineStatus === "expired" ? (
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                   dark
-                    ? "bg-rose-500/10 border-rose-500/25 text-rose-400"
-                    : "bg-rose-50 border-rose-200/80 text-rose-700"
+                    ? "bg-rose-500/15 border-rose-400/30 text-rose-300"
+                    : "bg-rose-50 border-rose-200 text-rose-700"
                 }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
@@ -107,10 +138,10 @@ export default function OpportunityCard({
               </span>
             ) : deadlineStatus === "closing_soon" ? (
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                   dark
-                    ? "bg-amber-500/10 border-amber-500/25 text-amber-400"
-                    : "bg-amber-50 border-amber-200/80 text-amber-700"
+                    ? "bg-amber-500/15 border-amber-400/30 text-amber-300"
+                    : "bg-amber-50 border-amber-200 text-amber-800"
                 }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
@@ -118,10 +149,10 @@ export default function OpportunityCard({
               </span>
             ) : (
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                   dark
-                    ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
-                    : "bg-emerald-50 border-emerald-200/80 text-emerald-700"
+                    ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-700"
                 }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -132,11 +163,11 @@ export default function OpportunityCard({
 
           <Link
             to={`/opp/${opp.id}`}
-            className={`block text-[17px] font-semibold tracking-[-0.015em] mt-1.5 leading-snug transition-colors ${
-              dark ? "text-zinc-50 hover:text-zinc-300" : "text-[#18181B] hover:text-zinc-600"
+            className={`block text-[17px] font-bold tracking-[-0.015em] mt-2 leading-snug transition-colors ${
+              dark ? "text-[#FAF6F0] hover:text-[#FF7D5F]" : "text-[#24201C] hover:text-[#FF5A36]"
             }`}
           >
-            {opp.title || "Internship Opportunity"}
+            {opp.title || "Opportunity"}
           </Link>
         </div>
 
@@ -145,7 +176,7 @@ export default function OpportunityCard({
             type="button"
             onClick={() => onToggleSave(opp.id)}
             aria-label={isSaved ? "Unsave" : "Save"}
-            className={`p-2 rounded-lg border transition-colors ${iconBtnCls(isSaved)}`}
+            className={`p-2 rounded-xl border transition-all pill-spring ${iconBtnCls(isSaved)}`}
           >
             <Bookmark className="w-4 h-4" fill={isSaved ? "currentColor" : "none"} />
           </button>
@@ -153,34 +184,31 @@ export default function OpportunityCard({
             type="button"
             onClick={() => onShare(opp)}
             aria-label="Share"
-            className={`p-2 rounded-lg border transition-colors ${iconBtnCls(false)}`}
+            className={`p-2 rounded-xl border transition-all pill-spring ${iconBtnCls(false)}`}
           >
             <Share2 className="w-4 h-4" />
           </button>
         </div>
       </div>
 
+      {/* Meta info row */}
       <div
-        className={`mt-3.5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-5 gap-y-2 text-xs ${
-          dark ? "text-zinc-300" : "text-zinc-600"
+        className={`mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs ${
+          dark ? "text-[#CEC7BE]" : "text-[#574E45]"
         }`}
       >
-        <span className="flex items-center gap-1.5 font-medium tabular-nums">
-          <IndianRupee className={`w-3.5 h-3.5 shrink-0 ${dark ? "text-zinc-500" : "text-zinc-400"}`} />
+        <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+          <IndianRupee className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
           {opp.stipend || "Not specified"}
         </span>
-        <span className="flex items-center gap-1.5">
-          <MapPin className={`w-3.5 h-3.5 shrink-0 ${dark ? "text-zinc-500" : "text-zinc-400"}`} />
-          {opp.type || "Online"}
-          {opp.location ? ` · ${opp.location}` : ""}
-        </span>
-        <span className={`flex items-center gap-1.5 font-medium tabular-nums ${deadlineTextCls}`}>
+        <span className={`flex items-center gap-1.5 font-semibold tabular-nums ${deadlineTextCls}`}>
           <Calendar className="w-3.5 h-3.5 shrink-0" />
           {formatDateShort(opp.deadline)}
         </span>
+        <span className="font-medium opacity-80">{opp.type || "Online"}</span>
         <span
-          className={`flex items-center gap-3 tabular-nums sm:ml-auto ${
-            dark ? "text-zinc-500" : "text-zinc-400"
+          className={`flex items-center gap-3 tabular-nums sm:ml-auto font-medium ${
+            dark ? "text-[#9C94A2]" : "text-[#8A7F73]"
           }`}
         >
           <span className="inline-flex items-center gap-1">
@@ -192,13 +220,44 @@ export default function OpportunityCard({
         </span>
       </div>
 
-      <div className="mt-3.5 flex flex-wrap gap-1.5">
+      {/* Individual City Chips */}
+      {visibleCities.length > 0 && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <MapPin className={`w-3.5 h-3.5 shrink-0 ${dark ? "text-[#FF7D5F]" : "text-[#FF5A36]"}`} />
+          {visibleCities.map((city) => (
+            <span
+              key={city}
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${
+                dark
+                  ? "bg-[#252229] border-[#35313C] text-[#E6DFD6]"
+                  : "bg-[#FAF6F0] border-[#E6DFD4] text-[#4A423A]"
+              }`}
+            >
+              {city}
+            </span>
+          ))}
+          {extraCityCount > 0 && (
+            <span
+              className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border tabular-nums ${
+                dark
+                  ? "bg-[#FF5A36]/15 border-[#FF5A36]/30 text-[#FF9B85]"
+                  : "bg-[#FFF1EC] border-[#FFD3C6] text-[#C83D1D]"
+              }`}
+            >
+              +{extraCityCount} more
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Domain / Year / Department tags */}
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {opp.domain && (
           <span
-            className={`px-2.5 py-0.5 rounded-md text-[11px] font-medium border ${
+            className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold border ${
               dark
-                ? "bg-white/[0.06] border-white/[0.1] text-zinc-200"
-                : "bg-zinc-900/[0.04] border-zinc-900/[0.1] text-zinc-800"
+                ? "bg-[#2A2630] border-[#3C3645] text-[#F6F1EA]"
+                : "bg-[#F3ECE2] border-[#E4DAD0] text-[#3F3730]"
             }`}
           >
             {opp.domain}
@@ -207,10 +266,10 @@ export default function OpportunityCard({
         {(opp.yearEligibility || []).map((y) => (
           <span
             key={y}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+            className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border ${
               dark
-                ? "bg-transparent border-white/[0.08] text-zinc-400"
-                : "bg-white border-[#E4E4E7] text-zinc-600"
+                ? "bg-transparent border-[#2D2A32] text-[#B5AEA6]"
+                : "bg-white border-[#ECE6DC] text-[#6D6358]"
             }`}
           >
             {y}
@@ -219,10 +278,10 @@ export default function OpportunityCard({
         {(opp.departments || []).slice(0, 4).map((d) => (
           <span
             key={d}
-            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+            className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border ${
               dark
-                ? "bg-transparent border-white/[0.08] text-zinc-500"
-                : "bg-[#F6F6F4] border-[#E4E4E7] text-zinc-500"
+                ? "bg-transparent border-[#2D2A32] text-[#9C94A2]"
+                : "bg-[#FFFBF5] border-[#ECE6DC] text-[#7A7065]"
             }`}
           >
             {d}
@@ -230,18 +289,17 @@ export default function OpportunityCard({
         ))}
       </div>
 
+      {/* Primary Action Row */}
       <div
-        className={`mt-4 pt-3.5 border-t flex flex-wrap items-center gap-2 ${
-          dark ? "border-white/[0.08]" : "border-[#E4E4E7]/80"
+        className={`mt-4 pt-3.5 border-t flex flex-wrap items-center gap-2.5 ${
+          dark ? "border-[#2D2A32]" : "border-[#F0E9DE]"
         }`}
       >
         <button
           type="button"
           onClick={() => onOpenLink(opp)}
           disabled={!opp.applyUrl}
-          className={`flex-1 min-w-[140px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none ${
-            dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-          }`}
+          className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none btn-coral"
         >
           Open & View <ExternalLink className="w-3.5 h-3.5" />
         </button>
@@ -249,27 +307,28 @@ export default function OpportunityCard({
         <button
           type="button"
           onClick={() => onToggleApplied(opp)}
-          className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 border transition-colors ${
+          className={`flex-1 min-w-[155px] sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 ${
             isApplied
-              ? "bg-emerald-600 border-emerald-600 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] hover:bg-emerald-700"
+              ? "btn-emerald"
               : dark
-              ? "bg-transparent border-white/[0.12] text-zinc-200 hover:border-emerald-500/50 hover:text-emerald-400"
-              : "bg-white border-[#E4E4E7] text-[#18181B] hover:border-emerald-500/50 hover:text-emerald-700 hover:bg-emerald-50/50"
+              ? "btn-apply-invite-dark"
+              : "btn-apply-invite-light"
           }`}
         >
-          <CheckCircle2 className="w-4 h-4" />
-          {isApplied ? "Applied" : "Mark Applied"}
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          {isApplied ? "Applied ✓" : "Mark as Applied"}
         </button>
       </div>
 
+      {/* Owner Archive & Delete Row */}
       {isOwner && (onToggleArchive || onDelete) && (
         <div
           className={`mt-3 pt-3 border-t flex flex-wrap items-center justify-between gap-2 ${
-            dark ? "border-white/[0.06]" : "border-[#E4E4E7]/70"
+            dark ? "border-[#26232B]" : "border-[#F3ECE2]"
           }`}
         >
           <span
-            className={`text-[11px] font-medium ${dark ? "text-zinc-500" : "text-zinc-400"}`}
+            className={`text-[11px] font-semibold ${dark ? "text-[#9C94A2]" : "text-[#8A7F73]"}`}
           >
             Your upload
           </span>
@@ -278,10 +337,10 @@ export default function OpportunityCard({
               <button
                 type="button"
                 onClick={() => onToggleArchive(opp)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors pill-spring ${
                   dark
-                    ? "border-white/[0.12] bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08] hover:text-white"
-                    : "border-[#E4E4E7] bg-[#F6F6F4] text-zinc-700 hover:bg-zinc-200/70 hover:text-[#18181B]"
+                    ? "border-[#35313C] bg-[#252229] text-[#E6DFD6] hover:bg-[#312D37]"
+                    : "border-[#E6DFD4] bg-[#FAF6F0] text-[#4A423A] hover:bg-[#EFE7DC]"
                 }`}
               >
                 {isArchived ? (
@@ -301,10 +360,10 @@ export default function OpportunityCard({
               <button
                 type="button"
                 onClick={() => onDelete(opp)}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors pill-spring ${
                   dark
-                    ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
-                    : "border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100"
+                    ? "border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
+                    : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
                 }`}
               >
                 <Trash2 className="w-3.5 h-3.5" />

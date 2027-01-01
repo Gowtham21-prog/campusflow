@@ -3,6 +3,10 @@ const EXTRACTION_SCHEMA = {
   properties: {
     company: { type: "STRING", nullable: true },
     title: { type: "STRING", nullable: true },
+    category: {
+      type: "STRING",
+      enum: ["Internship", "Hackathon", "Competition", "Event", "Workshop", "Scholarship", "Full-time/Job"]
+    },
     domain: {
       type: "STRING",
       enum: ["Software", "Cybersecurity", "AI", "Data Analytics", "Data Science", "Cloud", "Designing"]
@@ -25,7 +29,7 @@ const EXTRACTION_SCHEMA = {
     description: { type: "STRING", nullable: true },
     applyUrl: { type: "STRING", nullable: true }
   },
-  required: ["domain", "type", "yearEligibility", "departments", "skills"]
+  required: ["category", "domain", "type", "yearEligibility", "departments", "skills"]
 };
 
 export default {
@@ -89,9 +93,10 @@ async function handleExtract(request, env) {
 
     const parts = [
       {
-        text: `Extract internship or placement opportunity details from this WhatsApp notice or circular image.
+        text: `Extract internship, hackathon, competition, event, workshop, scholarship, or placement/job opportunity details from this WhatsApp notice or circular image.
 Rules:
 - NEVER invent missing details. Return null for unknown strings and [] for unknown arrays.
+- Classify category cleanly into one of: "Internship", "Hackathon", "Competition", "Event", "Workshop", "Scholarship", "Full-time/Job".
 - Map Remote / Work from Home / Online to type = "Online".
 - Map departments cleanly from: CSE, IT, AI & DS, AI & ML, Cybersecurity, ECE, EEE, MECH, CIVIL.
 - Copy the application URL verbatim if present.

@@ -58,7 +58,18 @@ export const PRIORITY_OPTIONS = [
   { id: "last_updated", label: "Last Updated" }
 ];
 
+export const CATEGORIES = [
+  "Internship",
+  "Hackathon",
+  "Competition",
+  "Event",
+  "Workshop",
+  "Scholarship",
+  "Full-time/Job"
+];
+
 export const DEFAULT_FILTERS = {
+  category: "",
   domain: "",
   type: "",
   location: "",

@@ -72,21 +72,21 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
     }
   };
 
-  const card = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
+  const card = dark ? "surface-dark border text-[#F6F1EA]" : "surface-light border text-[#24201C]";
   const input = dark
-    ? "bg-[#09090B] border-white/[0.12] text-zinc-100 placeholder-zinc-500 focus:border-zinc-400"
-    : "bg-white border-[#E4E4E7] text-[#18181B] placeholder-zinc-400 focus:border-[#18181B]";
+    ? "bg-[#141316] border-[#2D2A32] text-[#F6F1EA] placeholder-[#7B7482] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20"
+    : "bg-[#FFFBF5] border-[#E6DFD4] text-[#24201C] placeholder-[#9C9286] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-      <div className={`w-full max-w-sm rounded-xl p-5 shadow-2xl space-y-4 ${card}`}>
+    <div className="fixed inset-0 z-50 bg-[#141316]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div className={`w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 modal-pop ${card}`}>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold tracking-tight">
+            <h2 className="text-lg font-bold tracking-tight">
               {mode === "signin" ? "Sign In" : "Create Account"}
             </h2>
             {pendingRole && (
-              <p className={`text-xs font-medium mt-0.5 ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+              <p className={`text-xs font-semibold mt-0.5 ${dark ? "text-[#FF7D5F]" : "text-[#E84825]"}`}>
                 Uploading as {pendingRole.label}
               </p>
             )}
@@ -94,8 +94,10 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
           <button
             type="button"
             onClick={onClose}
-            className={`p-1.5 rounded-lg transition-colors ${
-              dark ? "text-zinc-400 hover:bg-white/[0.08] hover:text-white" : "text-zinc-500 hover:bg-zinc-100 hover:text-[#18181B]"
+            className={`p-1.5 rounded-xl transition-colors ${
+              dark
+                ? "text-[#9C94A2] hover:bg-white/[0.08] hover:text-white"
+                : "text-[#7A7065] hover:bg-[#F3ECE2] hover:text-[#24201C]"
             }`}
           >
             <X className="w-4 h-4" />
@@ -107,10 +109,10 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             type="button"
             onClick={handleGoogle}
             disabled={busy}
-            className={`w-full py-2.5 px-4 rounded-lg border font-medium text-sm flex items-center justify-center gap-2 transition-colors ${
+            className={`w-full py-2.5 px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 transition-colors ${
               dark
-                ? "border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.07] text-zinc-100"
-                : "border-[#E4E4E7] bg-white hover:bg-[#F6F6F4] text-[#18181B]"
+                ? "border-[#35313C] bg-[#252229] hover:bg-[#312D37] text-[#F6F1EA]"
+                : "border-[#E6DFD4] bg-[#FFFBF5] hover:bg-[#F3ECE2] text-[#24201C]"
             }`}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
@@ -123,10 +125,10 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
           </button>
         )}
 
-        <div className={`flex items-center gap-2 text-xs ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
-          <div className={`h-px flex-1 ${dark ? "bg-white/[0.08]" : "bg-[#E4E4E7]"}`} />
+        <div className={`flex items-center gap-2 text-xs ${dark ? "text-[#7B7482]" : "text-[#9C9286]"}`}>
+          <div className={`h-px flex-1 ${dark ? "bg-[#2D2A32]" : "bg-[#ECE6DC]"}`} />
           <span>or email</span>
-          <div className={`h-px flex-1 ${dark ? "bg-white/[0.08]" : "bg-[#E4E4E7]"}`} />
+          <div className={`h-px flex-1 ${dark ? "bg-[#2D2A32]" : "bg-[#ECE6DC]"}`} />
         </div>
 
         <form onSubmit={handleEmailSubmit} className="space-y-3">
@@ -137,7 +139,7 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
               placeholder="Full Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${input}`}
             />
           )}
           <input
@@ -146,7 +148,7 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             placeholder="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${input}`}
           />
           <input
             type="password"
@@ -155,15 +157,13 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             placeholder="Password (min 6 chars)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={`w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${input}`}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${input}`}
           />
-          {error && <p className={`text-xs font-medium ${dark ? "text-rose-400" : "text-rose-600"}`}>{error}</p>}
+          {error && <p className={`text-xs font-semibold ${dark ? "text-rose-400" : "text-rose-600"}`}>{error}</p>}
           <button
             type="submit"
             disabled={busy}
-            className={`w-full py-2.5 rounded-lg font-medium text-sm disabled:opacity-50 ${
-              dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-            }`}
+            className="w-full py-2.5 rounded-xl font-bold text-sm disabled:opacity-50 btn-coral"
           >
             {busy ? "Please wait..." : mode === "signin" ? "Sign In" : "Register"}
           </button>
@@ -175,8 +175,8 @@ export default function AuthModal({ pendingRole, dark, onClose, onSuccess }) {
             setMode(mode === "signin" ? "register" : "signin");
             setError("");
           }}
-          className={`w-full text-center text-xs font-medium transition-colors ${
-            dark ? "text-zinc-400 hover:text-zinc-100" : "text-zinc-600 hover:text-[#18181B]"
+          className={`w-full text-center text-xs font-semibold transition-colors ${
+            dark ? "text-[#FF7D5F] hover:text-[#FF9B85]" : "text-[#E84825] hover:text-[#C83D1D]"
           }`}
         >
           {mode === "signin" ? "New account? Register" : "Have an account? Sign In"}

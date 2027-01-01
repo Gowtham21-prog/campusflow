@@ -49,15 +49,15 @@ export default function ResumeBuilder({ dark, onToast }) {
     else setPreviewMode(true);
   };
 
-  const panel = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
-  const headingCls = `text-xs font-semibold uppercase tracking-[0.08em] ${dark ? "text-zinc-400" : "text-zinc-500"}`;
+  const panel = dark ? "surface-dark border text-[#F6F1EA]" : "surface-light border text-[#24201C]";
+  const headingCls = `text-xs font-bold uppercase tracking-[0.08em] ${dark ? "text-[#FF9B85]" : "text-[#E84825]"}`;
   const inputCls = (errKey) =>
-    `w-full px-3.5 py-2.5 rounded-lg border text-sm outline-none transition-colors ${
+    `w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-all ${
       showErr(errKey)
         ? "border-rose-500 ring-1 ring-rose-500"
         : dark
-        ? "bg-[#09090B] border-white/[0.12] text-zinc-100 placeholder-zinc-500 focus:border-zinc-400"
-        : "bg-white border-[#E4E4E7] text-[#18181B] placeholder-zinc-400 focus:border-[#18181B]"
+        ? "bg-[#141316] border-[#2D2A32] text-[#F6F1EA] placeholder-[#7B7482] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20"
+        : "bg-[#FFFBF5] border-[#E6DFD4] text-[#24201C] placeholder-[#9C9286] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20"
     }`;
 
   if (previewMode) {
@@ -68,17 +68,17 @@ export default function ResumeBuilder({ dark, onToast }) {
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className={`text-xl font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-[#18181B]"}`}>
+          <h1 className={`text-xl font-bold tracking-tight ${dark ? "text-[#FAF6F0]" : "text-[#24201C]"}`}>
             Resume Preview
           </h1>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setPreviewMode(false)}
-              className={`px-3.5 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
                 dark
-                  ? "border-white/[0.12] text-zinc-200 hover:bg-white/[0.06]"
-                  : "border-[#E4E4E7] bg-white text-[#18181B] hover:bg-[#F6F6F4]"
+                  ? "border-[#35313C] text-[#E6DFD6] hover:bg-[#2A2630]"
+                  : "border-[#E6DFD4] bg-white text-[#24201C] hover:bg-[#FAF6F0]"
               }`}
             >
               <Edit3 className="w-3.5 h-3.5" /> Edit
@@ -86,19 +86,17 @@ export default function ResumeBuilder({ dark, onToast }) {
             <button
               type="button"
               onClick={() => downloadResumePdf(resume)}
-              className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${
-                dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-              }`}
+              className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 btn-coral"
             >
               <Download className="w-3.5 h-3.5" /> Download PDF
             </button>
           </div>
         </div>
 
-        <div className="bg-white text-[#18181B] rounded-xl border border-[#E4E4E7] p-6 sm:p-8 shadow-sm space-y-5 text-sm">
-          <div className="border-b border-[#E4E4E7] pb-4">
+        <div className="bg-white text-[#24201C] rounded-2xl border border-[#ECE6DC] p-6 sm:p-8 shadow-sm space-y-5 text-sm">
+          <div className="border-b border-[#ECE6DC] pb-4">
             <h2 className="text-2xl font-bold tracking-tight">{resume.fullName}</h2>
-            <p className="text-xs text-zinc-600 mt-1">
+            <p className="text-xs text-[#6D6358] mt-1">
               {[resume.email, resume.phone, resume.location, resume.linkedin, resume.github]
                 .filter(Boolean)
                 .join("  •  ")}
@@ -107,18 +105,18 @@ export default function ResumeBuilder({ dark, onToast }) {
 
           {resume.summary.trim() && (
             <section>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B] mb-1">Summary</h3>
-              <p className="text-zinc-700 leading-relaxed">{resume.summary}</p>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825] mb-1">Summary</h3>
+              <p className="text-[#3F3730] leading-relaxed">{resume.summary}</p>
             </section>
           )}
 
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B] mb-1">Education</h3>
-            <div className="flex justify-between font-semibold">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825] mb-1">Education</h3>
+            <div className="flex justify-between font-bold">
               <span>{resume.college}</span>
               <span className="tabular-nums">{resume.gradYear}</span>
             </div>
-            <p className="text-xs text-zinc-600 tabular-nums">
+            <p className="text-xs text-[#6D6358] tabular-nums">
               {resume.degree}
               {resume.cgpa ? ` · CGPA: ${resume.cgpa}` : ""}
             </p>
@@ -126,10 +124,10 @@ export default function ResumeBuilder({ dark, onToast }) {
 
           {skills.length > 0 && (
             <section>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B] mb-1.5">Skills</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825] mb-1.5">Skills</h3>
               <div className="flex flex-wrap gap-1.5">
                 {skills.map((s) => (
-                  <span key={s} className="px-2.5 py-0.5 bg-[#F6F6F4] border border-[#E4E4E7] rounded-md text-xs font-medium text-zinc-800">
+                  <span key={s} className="px-2.5 py-0.5 bg-[#FAF6F0] border border-[#E6DFD4] rounded-lg text-xs font-semibold text-[#3F3730]">
                     {s}
                   </span>
                 ))}
@@ -139,14 +137,14 @@ export default function ResumeBuilder({ dark, onToast }) {
 
           {validProjects.length > 0 && (
             <section className="space-y-2.5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B]">Projects</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825]">Projects</h3>
               {validProjects.map((p, i) => (
                 <div key={i}>
-                  <div className="flex justify-between gap-2 font-semibold">
+                  <div className="flex justify-between gap-2 font-bold">
                     <span>{p.title}</span>
-                    <span className="text-xs font-medium text-zinc-500">{p.tech}</span>
+                    <span className="text-xs font-medium text-[#7A7065]">{p.tech}</span>
                   </div>
-                  <p className="text-zinc-700 text-xs mt-0.5">{p.desc}</p>
+                  <p className="text-[#3F3730] text-xs mt-0.5">{p.desc}</p>
                 </div>
               ))}
             </section>
@@ -154,14 +152,14 @@ export default function ResumeBuilder({ dark, onToast }) {
 
           {validExp.length > 0 && (
             <section className="space-y-2.5">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B]">Experience</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825]">Experience</h3>
               {validExp.map((e, i) => (
                 <div key={i}>
-                  <div className="flex justify-between gap-2 font-semibold">
+                  <div className="flex justify-between gap-2 font-bold">
                     <span>{e.role} — {e.org}</span>
-                    <span className="text-xs font-medium text-zinc-500 tabular-nums">{e.duration}</span>
+                    <span className="text-xs font-medium text-[#7A7065] tabular-nums">{e.duration}</span>
                   </div>
-                  <p className="text-zinc-700 text-xs mt-0.5">{e.desc}</p>
+                  <p className="text-[#3F3730] text-xs mt-0.5">{e.desc}</p>
                 </div>
               ))}
             </section>
@@ -169,8 +167,8 @@ export default function ResumeBuilder({ dark, onToast }) {
 
           {resume.achievements.trim() && (
             <section>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#18181B] mb-1">Achievements</h3>
-              <p className="text-zinc-700 whitespace-pre-line text-xs">{resume.achievements}</p>
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#E84825] mb-1">Achievements</h3>
+              <p className="text-[#3F3730] whitespace-pre-line text-xs">{resume.achievements}</p>
             </section>
           )}
         </div>
@@ -181,17 +179,17 @@ export default function ResumeBuilder({ dark, onToast }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className={`text-xl font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-[#18181B]"}`}>
+        <h1 className={`text-xl font-bold tracking-tight ${dark ? "text-[#FAF6F0]" : "text-[#24201C]"}`}>
           Create ur Resume
         </h1>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={handleSave}
-            className={`px-3.5 py-2 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors ${
+            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               dark
-                ? "border-white/[0.12] text-zinc-200 hover:bg-white/[0.06]"
-                : "border-[#E4E4E7] bg-white text-[#18181B] hover:bg-[#F6F6F4]"
+                ? "border-[#35313C] text-[#E6DFD6] hover:bg-[#2A2630]"
+                : "border-[#E6DFD4] bg-white text-[#24201C] hover:bg-[#FAF6F0]"
             }`}
           >
             <Check className="w-3.5 h-3.5" /> Save
@@ -199,16 +197,14 @@ export default function ResumeBuilder({ dark, onToast }) {
           <button
             type="button"
             onClick={() => handlePreviewOrDownload(false)}
-            className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 ${
-              dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-            }`}
+            className="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 btn-coral"
           >
             <Eye className="w-3.5 h-3.5" /> Preview & Download
           </button>
         </div>
       </div>
 
-      <section className={`rounded-xl p-5 space-y-3 ${panel}`}>
+      <section className={`rounded-2xl p-5 space-y-3 ${panel}`}>
         <h2 className={headingCls}>Personal Details</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
@@ -238,7 +234,7 @@ export default function ResumeBuilder({ dark, onToast }) {
         <textarea rows={2} placeholder="Short Career Summary (optional)" value={resume.summary} onChange={(e) => updateField("summary", e.target.value)} className={inputCls("summary")} />
       </section>
 
-      <section className={`rounded-xl p-5 space-y-3 ${panel}`}>
+      <section className={`rounded-2xl p-5 space-y-3 ${panel}`}>
         <h2 className={headingCls}>Education & Skills</h2>
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
@@ -264,14 +260,14 @@ export default function ResumeBuilder({ dark, onToast }) {
         </div>
       </section>
 
-      <section className={`rounded-xl p-5 space-y-3 ${panel}`}>
+      <section className={`rounded-2xl p-5 space-y-3 ${panel}`}>
         <div className="flex items-center justify-between">
           <h2 className={headingCls}>Projects</h2>
           <button
             type="button"
             onClick={() => setResume((r) => ({ ...r, projects: [...r.projects, { title: "", tech: "", desc: "" }] }))}
-            className={`text-xs font-medium flex items-center gap-1 transition-colors ${
-              dark ? "text-zinc-300 hover:text-white" : "text-zinc-700 hover:text-[#18181B]"
+            className={`text-xs font-bold flex items-center gap-1 transition-colors ${
+              dark ? "text-[#FF9B85] hover:text-white" : "text-[#E84825] hover:text-[#C83D1D]"
             }`}
           >
             <Plus className="w-3.5 h-3.5" /> Add
@@ -280,8 +276,8 @@ export default function ResumeBuilder({ dark, onToast }) {
         {resume.projects.map((p, idx) => (
           <div
             key={idx}
-            className={`p-3.5 rounded-lg border space-y-2.5 ${
-              dark ? "border-white/[0.08] bg-white/[0.02]" : "border-[#E4E4E7] bg-[#F6F6F4]/70"
+            className={`p-3.5 rounded-xl border space-y-2.5 ${
+              dark ? "border-[#2D2A32] bg-[#141316]/60" : "border-[#ECE6DC] bg-[#FAF6F0]/70"
             }`}
           >
             <div className="grid sm:grid-cols-2 gap-2.5">
@@ -299,7 +295,7 @@ export default function ResumeBuilder({ dark, onToast }) {
               <button
                 type="button"
                 onClick={() => setResume((r) => ({ ...r, projects: r.projects.filter((_, i) => i !== idx) }))}
-                className={`text-xs font-medium flex items-center gap-1 ${dark ? "text-rose-400 hover:text-rose-300" : "text-rose-600 hover:text-rose-700"}`}
+                className={`text-xs font-semibold flex items-center gap-1 ${dark ? "text-rose-400 hover:text-rose-300" : "text-rose-600 hover:text-rose-700"}`}
               >
                 <Trash2 className="w-3.5 h-3.5" /> Remove
               </button>
@@ -308,14 +304,14 @@ export default function ResumeBuilder({ dark, onToast }) {
         ))}
       </section>
 
-      <section className={`rounded-xl p-5 space-y-3 ${panel}`}>
+      <section className={`rounded-2xl p-5 space-y-3 ${panel}`}>
         <div className="flex items-center justify-between">
           <h2 className={headingCls}>Experience / Internships</h2>
           <button
             type="button"
             onClick={() => setResume((r) => ({ ...r, experience: [...r.experience, { role: "", org: "", duration: "", desc: "" }] }))}
-            className={`text-xs font-medium flex items-center gap-1 transition-colors ${
-              dark ? "text-zinc-300 hover:text-white" : "text-zinc-700 hover:text-[#18181B]"
+            className={`text-xs font-bold flex items-center gap-1 transition-colors ${
+              dark ? "text-[#FF9B85] hover:text-white" : "text-[#E84825] hover:text-[#C83D1D]"
             }`}
           >
             <Plus className="w-3.5 h-3.5" /> Add
@@ -324,8 +320,8 @@ export default function ResumeBuilder({ dark, onToast }) {
         {resume.experience.map((exp, idx) => (
           <div
             key={idx}
-            className={`p-3.5 rounded-lg border space-y-2.5 ${
-              dark ? "border-white/[0.08] bg-white/[0.02]" : "border-[#E4E4E7] bg-[#F6F6F4]/70"
+            className={`p-3.5 rounded-xl border space-y-2.5 ${
+              dark ? "border-[#2D2A32] bg-[#141316]/60" : "border-[#ECE6DC] bg-[#FAF6F0]/70"
             }`}
           >
             <div className="grid sm:grid-cols-3 gap-2.5">
@@ -344,7 +340,7 @@ export default function ResumeBuilder({ dark, onToast }) {
               <button
                 type="button"
                 onClick={() => setResume((r) => ({ ...r, experience: r.experience.filter((_, i) => i !== idx) }))}
-                className={`text-xs font-medium flex items-center gap-1 ${dark ? "text-rose-400 hover:text-rose-300" : "text-rose-600 hover:text-rose-700"}`}
+                className={`text-xs font-semibold flex items-center gap-1 ${dark ? "text-rose-400 hover:text-rose-300" : "text-rose-600 hover:text-rose-700"}`}
               >
                 <Trash2 className="w-3.5 h-3.5" /> Remove
               </button>
@@ -365,19 +361,17 @@ export default function ResumeBuilder({ dark, onToast }) {
         <button
           type="button"
           onClick={() => handlePreviewOrDownload(false)}
-          className={`flex-1 py-2.5 rounded-lg font-medium text-sm ${
-            dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-          }`}
+          className="flex-1 py-3 rounded-xl font-bold text-sm btn-coral"
         >
           Generate Resume Preview
         </button>
         <button
           type="button"
           onClick={() => handlePreviewOrDownload(true)}
-          className={`px-5 py-2.5 rounded-lg border font-medium text-sm flex items-center gap-1.5 transition-colors ${
+          className={`px-5 py-3 rounded-xl border font-bold text-sm flex items-center gap-1.5 transition-colors ${
             dark
-              ? "border-white/[0.12] bg-[#111113] text-zinc-100 hover:bg-white/[0.06]"
-              : "border-[#E4E4E7] bg-white text-[#18181B] hover:bg-[#F6F6F4]"
+              ? "border-[#35313C] bg-[#1D1B20] text-[#F6F1EA] hover:bg-[#2A2630]"
+              : "border-[#E6DFD4] bg-white text-[#24201C] hover:bg-[#FAF6F0]"
           }`}
         >
           <Download className="w-4 h-4" /> PDF

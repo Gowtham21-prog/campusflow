@@ -11,6 +11,7 @@ export async function exportStatsExcel({ opportunities, applications }) {
     return {
       Company: opp.company || "Not specified",
       Role: opp.title || "Not specified",
+      Category: opp.category || "Internship",
       Domain: opp.domain || "Not specified",
       "Posted By": opp.uploaderRoleLabel || "Staff",
       Departments: (opp.departments || []).join(", ") || "All",
@@ -23,11 +24,12 @@ export async function exportStatsExcel({ opportunities, applications }) {
   const wsOpp = XLSX.utils.json_to_sheet(
     oppRows.length
       ? oppRows
-      : [{ Company: "", Role: "", Domain: "", "Posted By": "", Departments: "", Deadline: "", Views: 0, Applied: 0 }]
+      : [{ Company: "", Role: "", Category: "", Domain: "", "Posted By": "", Departments: "", Deadline: "", Views: 0, Applied: 0 }]
   );
   wsOpp["!cols"] = [
     { wch: 22 },
     { wch: 28 },
+    { wch: 15 },
     { wch: 16 },
     { wch: 20 },
     { wch: 22 },
@@ -40,6 +42,7 @@ export async function exportStatsExcel({ opportunities, applications }) {
   // Sheet 2: Student Applications
   const stuRows = applications.map((a) => ({
     "Student Name": a.studentName || "",
+    "Register Number": a.registerNumber || "",
     Company: a.company || "",
     Role: a.opportunityTitle || "",
     "Applied Date": formatDateShort(a.appliedAt)
@@ -48,9 +51,9 @@ export async function exportStatsExcel({ opportunities, applications }) {
   const wsStu = XLSX.utils.json_to_sheet(
     stuRows.length
       ? stuRows
-      : [{ "Student Name": "", Company: "", Role: "", "Applied Date": "" }]
+      : [{ "Student Name": "", "Register Number": "", Company: "", Role: "", "Applied Date": "" }]
   );
-  wsStu["!cols"] = [{ wch: 26 }, { wch: 22 }, { wch: 28 }, { wch: 18 }];
+  wsStu["!cols"] = [{ wch: 26 }, { wch: 18 }, { wch: 22 }, { wch: 28 }, { wch: 18 }];
   XLSX.utils.book_append_sheet(wb, wsStu, "Student Applications");
 
   XLSX.writeFile(wb, `CampusFlow_Statistics_${new Date().toISOString().slice(0, 10)}.xlsx`);

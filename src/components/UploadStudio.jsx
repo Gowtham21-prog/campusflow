@@ -13,10 +13,11 @@ import {
   ChevronUp
 } from "lucide-react";
 import { auth, db } from "../lib/firebase";
-import { DOMAINS, TYPES, YEAR_OPTIONS, DEPARTMENTS, CGPA_OPTIONS } from "../utils/constants";
+import { CATEGORIES, DOMAINS, TYPES, YEAR_OPTIONS, DEPARTMENTS, CGPA_OPTIONS } from "../utils/constants";
 import {
   compressImageFile,
   formatWhatsAppAnnouncement,
+  normalizeCategory,
   normalizeUrl,
   parseStipendValue
 } from "../utils/helpers";
@@ -25,6 +26,7 @@ const EMPTY_FORM = {
   applyUrl: "",
   company: "",
   title: "",
+  category: "Internship",
   domain: "Software",
   type: "Online",
   location: "",
@@ -108,6 +110,7 @@ export default function UploadStudio({
         applyUrl: d.applyUrl || prev.applyUrl,
         company: d.company || prev.company,
         title: d.title || prev.title,
+        category: d.category ? normalizeCategory(d.category) : prev.category,
         domain: DOMAINS.includes(d.domain) ? d.domain : prev.domain,
         type: TYPES.includes(d.type) ? d.type : prev.type,
         location: d.location || prev.location,
@@ -136,6 +139,7 @@ export default function UploadStudio({
         applyUrl: normalizeUrl(form.applyUrl),
         company: form.company.trim(),
         title: form.title.trim(),
+        category: normalizeCategory(form.category),
         domain: form.domain,
         type: form.type,
         location: form.location.trim(),
@@ -208,24 +212,24 @@ export default function UploadStudio({
     onToast("Opportunity deleted permanently.");
   };
 
-  const card = dark ? "surface-dark border text-zinc-100" : "surface-light border text-[#18181B]";
+  const card = dark ? "surface-dark border text-[#F6F1EA]" : "surface-light border text-[#24201C]";
   const input = dark
-    ? "bg-[#09090B] border-white/[0.12] text-zinc-100 placeholder-zinc-500 focus:border-zinc-400 outline-none"
-    : "bg-white border-[#E4E4E7] text-[#18181B] placeholder-zinc-400 focus:border-[#18181B] outline-none";
+    ? "bg-[#141316] border-[#2D2A32] text-[#F6F1EA] placeholder-[#7B7482] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20 outline-none"
+    : "bg-[#FFFBF5] border-[#E6DFD4] text-[#24201C] placeholder-[#9C9286] focus:border-[#FF5A36] focus:ring-2 focus:ring-[#FF5A36]/20 outline-none";
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className={`text-xl font-semibold tracking-tight ${dark ? "text-zinc-50" : "text-[#18181B]"}`}>
+        <h1 className={`text-xl font-bold tracking-tight ${dark ? "text-[#FAF6F0]" : "text-[#24201C]"}`}>
           Upload Opportunity
         </h1>
-        <p className={`text-xs font-medium mt-0.5 ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+        <p className={`text-xs font-semibold mt-0.5 ${dark ? "text-[#FF7D5F]" : "text-[#E84825]"}`}>
           Posting as {selectedRole?.label || "Placement Representative"}
         </p>
       </div>
 
       {/* Collapsible AI Auto-Fill */}
-      <div className={`rounded-xl p-4 ${card}`}>
+      <div className={`rounded-2xl p-4 ${card}`}>
         <button
           type="button"
           onClick={() => setAiOpen((v) => !v)}
@@ -233,43 +237,43 @@ export default function UploadStudio({
         >
           <span className="flex items-center gap-2.5">
             <span
-              className={`w-7 h-7 rounded-lg grid place-items-center border ${
+              className={`w-8 h-8 rounded-xl grid place-items-center border ${
                 dark
-                  ? "bg-white/[0.06] border-white/[0.1] text-zinc-200"
-                  : "bg-[#F6F6F4] border-[#E4E4E7] text-[#18181B]"
+                  ? "bg-[#FF5A36]/15 border-[#FF5A36]/30 text-[#FF7D5F]"
+                  : "bg-[#FFF1EC] border-[#FFD3C6] text-[#FF5A36]"
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-4 h-4" />
             </span>
             <span className="flex flex-col">
-              <span className="font-semibold text-sm">AI Auto-Fill</span>
-              <span className={`text-[11px] ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+              <span className="font-bold text-sm">AI Auto-Fill</span>
+              <span className={`text-[11px] ${dark ? "text-[#9C94A2]" : "text-[#7A7065]"}`}>
                 Paste a WhatsApp notice or attach a circular photo
               </span>
             </span>
           </span>
           {aiOpen ? (
-            <ChevronUp className={`w-4 h-4 shrink-0 ${dark ? "text-zinc-400" : "text-zinc-500"}`} />
+            <ChevronUp className={`w-4 h-4 shrink-0 ${dark ? "text-[#9C94A2]" : "text-[#7A7065]"}`} />
           ) : (
-            <ChevronDown className={`w-4 h-4 shrink-0 ${dark ? "text-zinc-400" : "text-zinc-500"}`} />
+            <ChevronDown className={`w-4 h-4 shrink-0 ${dark ? "text-[#9C94A2]" : "text-[#7A7065]"}`} />
           )}
         </button>
 
         {aiOpen && (
-          <div className={`mt-4 pt-3.5 border-t space-y-3 ${dark ? "border-white/[0.08]" : "border-[#E4E4E7]/80"}`}>
+          <div className={`mt-4 pt-3.5 border-t space-y-3 ${dark ? "border-[#2D2A32]" : "border-[#F0E9DE]"}`}>
             <textarea
               rows={4}
               placeholder="Paste forwarded WhatsApp message..."
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              className={`w-full p-3 rounded-lg border text-sm transition-colors ${input}`}
+              className={`w-full p-3 rounded-xl border text-sm transition-all ${input}`}
             />
             <div className="flex flex-wrap items-center gap-2.5">
               <label
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium cursor-pointer flex items-center gap-1.5 transition-colors ${
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition-colors ${
                   dark
-                    ? "border-white/[0.12] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]"
-                    : "border-[#E4E4E7] bg-[#F6F6F4] text-zinc-700 hover:bg-zinc-200/70"
+                    ? "border-[#35313C] bg-[#252229] text-[#E6DFD6] hover:bg-[#312D37]"
+                    : "border-[#E6DFD4] bg-[#FAF6F0] text-[#4A423A] hover:bg-[#EFE7DC]"
                 }`}
               >
                 <ImagePlus className="w-4 h-4" />
@@ -277,7 +281,7 @@ export default function UploadStudio({
                 <input type="file" accept="image/*" onChange={handleImagePick} className="hidden" />
               </label>
               {imgData && (
-                <span className={`text-xs font-medium ${dark ? "text-emerald-400" : "text-emerald-700"}`}>
+                <span className={`text-xs font-semibold ${dark ? "text-emerald-400" : "text-emerald-700"}`}>
                   Image attached
                 </span>
               )}
@@ -285,16 +289,14 @@ export default function UploadStudio({
                 type="button"
                 onClick={handleAiExtract}
                 disabled={extracting || (!rawText.trim() && !imgData)}
-                className={`ml-auto px-4 py-2 rounded-lg disabled:opacity-40 disabled:pointer-events-none text-xs font-medium flex items-center gap-1.5 ${
-                  dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-                }`}
+                className="ml-auto px-4 py-2 rounded-xl disabled:opacity-40 disabled:pointer-events-none text-xs font-bold flex items-center gap-1.5 btn-coral"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 {extracting ? "Extracting..." : "Auto-Fill Form"}
               </button>
             </div>
             {extractErr && (
-              <p className={`text-xs font-medium break-words ${dark ? "text-rose-400" : "text-rose-600"}`}>
+              <p className={`text-xs font-semibold break-words ${dark ? "text-rose-400" : "text-rose-600"}`}>
                 {extractErr}
               </p>
             )}
@@ -303,33 +305,42 @@ export default function UploadStudio({
       </div>
 
       {/* Manual Entry Form */}
-      <form onSubmit={handlePublish} className={`rounded-xl p-5 space-y-4 ${card}`}>
+      <form onSubmit={handlePublish} className={`rounded-2xl p-5 space-y-4 ${card}`}>
         <div className="grid sm:grid-cols-2 gap-3">
           <input
             required
             placeholder="Application Link (URL) *"
             value={form.applyUrl}
             onChange={(e) => setForm({ ...form, applyUrl: e.target.value })}
-            className={`sm:col-span-2 px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`sm:col-span-2 px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <input
             required
-            placeholder="Company Name *"
+            placeholder="Company / Organizer Name *"
             value={form.company}
             onChange={(e) => setForm({ ...form, company: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <input
             required
-            placeholder="Role / Internship Title *"
+            placeholder="Role / Event Title *"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
+          >
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
           <select
             value={form.domain}
             onChange={(e) => setForm({ ...form, domain: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           >
             {DOMAINS.map((d) => (
               <option key={d} value={d}>{d}</option>
@@ -338,34 +349,34 @@ export default function UploadStudio({
           <select
             value={form.type}
             onChange={(e) => setForm({ ...form, type: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           >
             {TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
           <input
-            placeholder="Location (e.g., Chennai)"
+            placeholder="Location(s) (e.g., Chennai, Bengaluru)"
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <input
-            placeholder="Stipend (e.g., ₹10,000/month)"
+            placeholder="Stipend / Prize (e.g., ₹10,000/month)"
             value={form.stipend}
             onChange={(e) => setForm({ ...form, stipend: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <input
             placeholder="Duration (e.g., 3 months)"
             value={form.duration}
             onChange={(e) => setForm({ ...form, duration: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <select
             value={form.minCgpa}
             onChange={(e) => setForm({ ...form, minCgpa: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           >
             {CGPA_OPTIONS.map((c) => (
               <option key={c} value={c}>CGPA: {c}</option>
@@ -375,25 +386,25 @@ export default function UploadStudio({
             type="date"
             value={form.deadline}
             onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm tabular-nums transition-colors ${input}`}
+            className={`px-3.5 py-2.5 rounded-xl border text-sm tabular-nums transition-all ${input}`}
           />
           <input
             placeholder="Skills (comma-separated)"
             value={form.skillsText}
             onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
-            className={`px-3.5 py-2.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`sm:col-span-2 px-3.5 py-2.5 rounded-xl border text-sm transition-all ${input}`}
           />
           <textarea
             rows={3}
             placeholder="Description / Eligibility notes"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className={`sm:col-span-2 p-3.5 rounded-lg border text-sm transition-colors ${input}`}
+            className={`sm:col-span-2 p-3.5 rounded-xl border text-sm transition-all ${input}`}
           />
         </div>
 
         <div className="space-y-2">
-          <p className={`text-xs font-medium ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+          <p className={`text-xs font-semibold ${dark ? "text-[#B5AEA6]" : "text-[#6D6358]"}`}>
             Year Eligibility
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -404,14 +415,12 @@ export default function UploadStudio({
                   type="button"
                   key={y}
                   onClick={() => toggleItem("yearEligibility", y)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all pill-spring ${
                     active
-                      ? dark
-                        ? "bg-[#F4F4F5] border-[#F4F4F5] text-[#09090B]"
-                        : "bg-[#18181B] border-[#18181B] text-white"
+                      ? "bg-[#FF5A36] border-[#FF5A36] text-white"
                       : dark
-                      ? "bg-transparent border-white/[0.1] text-zinc-300 hover:border-white/[0.2]"
-                      : "bg-[#F6F6F4] border-[#E4E4E7] text-zinc-700 hover:border-zinc-300"
+                      ? "bg-transparent border-[#2D2A32] text-[#CEC7BE] hover:border-[#4A4452]"
+                      : "bg-[#FAF6F0] border-[#E6DFD4] text-[#574E45] hover:border-[#CFC4B5]"
                   }`}
                 >
                   {y}
@@ -422,7 +431,7 @@ export default function UploadStudio({
         </div>
 
         <div className="space-y-2">
-          <p className={`text-xs font-medium ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
+          <p className={`text-xs font-semibold ${dark ? "text-[#B5AEA6]" : "text-[#6D6358]"}`}>
             Departments
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -433,14 +442,12 @@ export default function UploadStudio({
                   type="button"
                   key={d}
                   onClick={() => toggleItem("departments", d)}
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all pill-spring ${
                     active
-                      ? dark
-                        ? "bg-[#F4F4F5] border-[#F4F4F5] text-[#09090B]"
-                        : "bg-[#18181B] border-[#18181B] text-white"
+                      ? "bg-[#FF5A36] border-[#FF5A36] text-white"
                       : dark
-                      ? "bg-transparent border-white/[0.1] text-zinc-300 hover:border-white/[0.2]"
-                      : "bg-[#F6F6F4] border-[#E4E4E7] text-zinc-700 hover:border-zinc-300"
+                      ? "bg-transparent border-[#2D2A32] text-[#CEC7BE] hover:border-[#4A4452]"
+                      : "bg-[#FAF6F0] border-[#E6DFD4] text-[#574E45] hover:border-[#CFC4B5]"
                   }`}
                 >
                   {d}
@@ -453,9 +460,7 @@ export default function UploadStudio({
         <button
           type="submit"
           disabled={publishing}
-          className={`w-full py-2.5 rounded-lg font-medium text-sm disabled:opacity-50 ${
-            dark ? "btn-obsidian-dark" : "btn-obsidian-light"
-          }`}
+          className="w-full py-3 rounded-xl font-bold text-sm disabled:opacity-50 btn-coral"
         >
           {publishing ? "Publishing..." : "Publish Opportunity"}
         </button>
@@ -463,20 +468,20 @@ export default function UploadStudio({
 
       {published && (
         <div
-          className={`rounded-xl border p-5 space-y-3 ${
+          className={`rounded-2xl border p-5 space-y-3 ${
             dark
-              ? "bg-emerald-950/25 border-emerald-500/30 text-zinc-100"
-              : "bg-emerald-50/70 border-emerald-200 text-[#18181B]"
+              ? "bg-emerald-950/30 border-emerald-500/35 text-[#F6F1EA]"
+              : "bg-emerald-50/80 border-emerald-200 text-[#24201C]"
           }`}
         >
-          <h3 className={`font-semibold text-sm ${dark ? "text-emerald-400" : "text-emerald-800"}`}>
+          <h3 className={`font-bold text-sm ${dark ? "text-emerald-300" : "text-emerald-800"}`}>
             WhatsApp Announcement Ready
           </h3>
           <pre
-            className={`p-3.5 rounded-lg text-xs whitespace-pre-wrap font-sans border ${
+            className={`p-3.5 rounded-xl text-xs whitespace-pre-wrap font-sans border ${
               dark
-                ? "bg-[#09090B] border-white/[0.08] text-zinc-200"
-                : "bg-white border-emerald-200/80 text-zinc-800"
+                ? "bg-[#141316] border-[#2D2A32] text-[#E6DFD6]"
+                : "bg-white border-emerald-200/80 text-[#3F3730]"
             }`}
           >
             {formatWhatsAppAnnouncement(published.opp, published.id)}
@@ -485,7 +490,7 @@ export default function UploadStudio({
             <button
               type="button"
               onClick={() => copyWa(published.opp, published.id)}
-              className="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors"
+              className="flex-1 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 btn-emerald"
             >
               {copiedId === published.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {copiedId === published.id ? "Copied" : "Copy for WhatsApp"}
@@ -500,9 +505,9 @@ export default function UploadStudio({
                   "_blank"
                 )
               }
-              className={`px-4 py-2.5 rounded-lg border font-medium text-xs flex items-center gap-1.5 transition-colors ${
+              className={`px-4 py-2.5 rounded-xl border font-bold text-xs flex items-center gap-1.5 transition-colors ${
                 dark
-                  ? "bg-transparent border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10"
+                  ? "bg-transparent border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                   : "bg-white border-emerald-300 text-emerald-800 hover:bg-emerald-50"
               }`}
             >
@@ -514,7 +519,7 @@ export default function UploadStudio({
 
       {myPosts.length > 0 && (
         <div className="space-y-2.5">
-          <h2 className={`text-sm font-semibold tracking-tight tabular-nums ${dark ? "text-zinc-200" : "text-[#18181B]"}`}>
+          <h2 className={`text-sm font-bold tracking-tight tabular-nums ${dark ? "text-[#FAF6F0]" : "text-[#24201C]"}`}>
             Your Uploads ({myPosts.length})
           </h2>
           {myPosts.map((o) => {
@@ -522,29 +527,29 @@ export default function UploadStudio({
             return (
               <div
                 key={o.id}
-                className={`rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${card}`}
+                className={`rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${card}`}
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold text-sm truncate">
+                    <p className="font-bold text-sm truncate">
                       {o.title} — {o.company}
                     </p>
                     <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                         isArchived
                           ? dark
                             ? "bg-zinc-800 border-zinc-700 text-zinc-400"
-                            : "bg-zinc-100 border-zinc-200 text-zinc-600"
+                            : "bg-stone-100 border-stone-200 text-stone-600"
                           : dark
-                          ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
+                          ? "bg-emerald-500/15 border-emerald-400/30 text-emerald-300"
                           : "bg-emerald-50 border-emerald-200 text-emerald-700"
                       }`}
                     >
                       {isArchived ? "Archived" : "Published"}
                     </span>
                   </div>
-                  <p className={`text-xs tabular-nums ${dark ? "text-zinc-400" : "text-zinc-500"}`}>
-                    {o.viewCount || 0} views · {o.appliedCount || 0} applied
+                  <p className={`text-xs tabular-nums ${dark ? "text-[#9C94A2]" : "text-[#7A7065]"}`}>
+                    {o.category || "Internship"} · {o.viewCount || 0} views · {o.appliedCount || 0} applied
                   </p>
                 </div>
 
@@ -552,10 +557,10 @@ export default function UploadStudio({
                   <button
                     type="button"
                     onClick={() => copyWa(o, o.id)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1 transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
                       dark
-                        ? "border-white/[0.1] bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08]"
-                        : "border-[#E4E4E7] bg-white text-zinc-700 hover:bg-[#F6F6F4]"
+                        ? "border-[#35313C] bg-[#252229] text-[#E6DFD6] hover:bg-[#312D37]"
+                        : "border-[#E6DFD4] bg-white text-[#4A423A] hover:bg-[#FAF6F0]"
                     }`}
                   >
                     {copiedId === o.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -565,10 +570,10 @@ export default function UploadStudio({
                   <button
                     type="button"
                     onClick={() => handleArchiveClick(o)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       dark
-                        ? "border-white/[0.12] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08]"
-                        : "border-[#E4E4E7] bg-[#F6F6F4] text-zinc-700 hover:bg-zinc-200/70"
+                        ? "border-[#35313C] bg-[#252229] text-[#E6DFD6] hover:bg-[#312D37]"
+                        : "border-[#E6DFD4] bg-[#FAF6F0] text-[#4A423A] hover:bg-[#EFE7DC]"
                     }`}
                   >
                     {isArchived ? (
@@ -587,10 +592,10 @@ export default function UploadStudio({
                   <button
                     type="button"
                     onClick={() => handleDeleteClick(o)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       dark
-                        ? "border-rose-500/30 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20"
-                        : "border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100"
+                        ? "border-rose-500/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
+                        : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
                     }`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
