@@ -124,6 +124,7 @@ export default function App() {
   const [studentName, setStudentName] = useState(() => safeRead("cf_student_name", ""));
   const [studentRegNo, setStudentRegNo] = useState(() => safeRead("cf_student_reg_no", ""));
   const [nameModalOpen, setNameModalOpen] = useState(false);
+  const [nameModalStage, setNameModalStage] = useState("form");
   const [pendingApplyOpp, setPendingApplyOpp] = useState(null);
 
   // Filters, Suggested By, Priority
@@ -403,13 +404,27 @@ export default function App() {
     }
   };
 
-  const handleToggleApplied = (opp) => {
+  const handleToggleApplied = async (opp) => {
+    const knownName = (studentName || currentUser?.displayName || "").trim();
+    const knownReg = (studentRegNo || "").trim().toUpperCase();
+
     if (appliedIds.includes(opp.id)) {
-      executeToggleApplied(opp, currentUser?.displayName || studentName || "Student", studentRegNo);
+      await executeToggleApplied(opp, knownName || "Student", knownReg);
       return;
     }
-    // Always open the quick modal (auto-filled with saved Name & Register Number)
+
+    if (knownName.length >= 2 && knownReg.length >= 3) {
+      const ok = await executeToggleApplied(opp, knownName, knownReg);
+      if (ok) {
+        setPendingApplyOpp(opp);
+        setNameModalStage("success");
+        setNameModalOpen(true);
+      }
+      return;
+    }
+
     setPendingApplyOpp(opp);
+    setNameModalStage("form");
     setNameModalOpen(true);
   };
 
@@ -539,9 +554,11 @@ export default function App() {
               onClick={() => goTab("home")}
               className="flex items-center gap-2.5 font-extrabold text-[16px] tracking-[-0.025em]"
             >
-              <span className="w-8 h-8 rounded-xl bg-[#FF5A36] border-b-2 border-[#CF3D1D] text-white grid place-items-center text-[11px] font-extrabold shadow-sm">
-                CF
-              </span>
+              <img
+                src="/campusflow-icon.png"
+                alt="CampusFlow"
+                className="w-8 h-8 rounded-xl object-cover shadow-sm"
+              />
               <span className={dark ? "text-[#FAF6F0]" : "text-[#24201C]"}>
                 CampusFlow
               </span>
@@ -659,48 +676,6 @@ export default function App() {
 
                 {isFeedTab && (
                   <div className="space-y-4">
-                    {/* Horizontal Scrollable Quick Category Pill Bar */}
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickCategory("")}
-                        className={`shrink-0 px-3.5 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 pill-spring ${
-                          !appliedFilters.category
-                            ? "bg-[#FF5A36] border-[#FF5A36] text-white shadow-sm"
-                            : dark
-                            ? "bg-[#1D1B20] border-[#2D2A32] text-[#CEC7BE] hover:border-[#4A4452]"
-                            : "bg-white border-[#ECE6DC] text-[#574E45] hover:border-[#CFC4B5]"
-                        }`}
-                      >
-                        <Layers className="w-3.5 h-3.5" />
-                        All
-                      </button>
-
-                      {categoryOptions.map((cat) => {
-                        const selected =
-                          appliedFilters.category.toLowerCase() === cat.toLowerCase();
-                        const style = getCategoryStyle(cat, dark);
-                        const CatIcon = CATEGORY_ICONS[style.label] || Briefcase;
-                        return (
-                          <button
-                            type="button"
-                            key={cat}
-                            onClick={() => handleQuickCategory(cat)}
-                            className={`shrink-0 px-3.5 py-2 rounded-full border text-xs font-bold inline-flex items-center gap-1.5 pill-spring ${
-                              selected
-                                ? "bg-[#FF5A36] border-[#FF5A36] text-white shadow-sm"
-                                : style.cls
-                            }`}
-                          >
-                            <CatIcon
-                              className={`w-3.5 h-3.5 ${selected ? "text-white" : style.iconCls}`}
-                            />
-                            {cat}
-                          </button>
-                        );
-                      })}
-                    </div>
-
                     {/* Search + Filters */}
                     <div className="flex gap-2">
                       <div className="relative flex-1">
@@ -1079,9 +1054,11 @@ export default function App() {
             <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-[#FF5A36] border-b-2 border-[#CF3D1D] text-white grid place-items-center text-[11px] font-extrabold">
-                    CF
-                  </span>
+                  <img
+                    src="/campusflow-icon.png"
+                    alt="CampusFlow"
+                    className="w-8 h-8 rounded-xl object-cover shadow-sm"
+                  />
                   <span className="font-extrabold text-[15px] tracking-tight">CampusFlow</span>
                 </div>
                 <button
@@ -1126,6 +1103,7 @@ export default function App() {
                     onClick={() => {
                       setDrawerOpen(false);
                       setPendingApplyOpp(null);
+                      setNameModalStage("form");
                       setNameModalOpen(true);
                     }}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
@@ -1284,21 +1262,6 @@ export default function App() {
         />
       )}
 
-      {nameModalOpen && (
-        <NamePromptModal
-          initialName={currentUser?.displayName || studentName}
-          initialRegNo={studentRegNo}
-          oppTitle={pendingApplyOpp ? `${pendingApplyOpp.title} — ${pendingApplyOpp.company}` : ""}
-          mode={pendingApplyOpp ? "apply" : "edit"}
-          dark={dark}
-          onSave={handleSaveStudentDetails}
-          onClose={() => {
-            setNameModalOpen(false);
-            setPendingApplyOpp(null);
-          }}
-        />
-      )}
-
       {viewerOpp && (
         <InSiteViewerModal
           opp={viewerOpp}
@@ -1309,9 +1272,26 @@ export default function App() {
         />
       )}
 
+      {nameModalOpen && (
+        <NamePromptModal
+          initialName={studentName || currentUser?.displayName || ""}
+          initialRegNo={studentRegNo}
+          oppTitle={pendingApplyOpp ? `${pendingApplyOpp.title} — ${pendingApplyOpp.company}` : ""}
+          mode={pendingApplyOpp ? "apply" : "edit"}
+          initialStage={nameModalStage}
+          dark={dark}
+          onSave={handleSaveStudentDetails}
+          onClose={() => {
+            setNameModalOpen(false);
+            setPendingApplyOpp(null);
+            setNameModalStage("form");
+          }}
+        />
+      )}
+
       {toast && (
         <div
-          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl border ${
+          className={`fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl border ${
             dark
               ? "bg-[#FAF6F0] text-[#141316] border-white"
               : "bg-[#24201C] text-[#FFFBF5] border-[#3F3730]"

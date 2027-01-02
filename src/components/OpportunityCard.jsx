@@ -21,7 +21,13 @@ import {
   GraduationCap,
   Building2
 } from "lucide-react";
-import { formatDateShort, getDeadlineStatus, getCategoryStyle, parseLocations } from "../utils/helpers";
+import {
+  formatDateShort,
+  formatYearEligibility,
+  getDeadlineStatus,
+  getCategoryStyle,
+  parseLocations
+} from "../utils/helpers";
 
 const CATEGORY_ICONS = {
   Internship: Briefcase,
@@ -265,7 +271,7 @@ export default function OpportunityCard({
             {opp.domain}
           </span>
         )}
-        {(opp.yearEligibility || []).map((y) => (
+        {formatYearEligibility(opp.yearEligibility).map((y) => (
           <span
             key={y}
             className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border ${

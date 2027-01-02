@@ -4,5 +4,12 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFBF5",
-  "theme_color": "#FF5A36"
+  "theme_color": "#FF5A36",
+  "icons": [
+    {
+      "src": "/campusflow-icon.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
 }

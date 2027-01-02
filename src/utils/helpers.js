@@ -122,6 +122,22 @@ export function parseLocations(rawLocation) {
   return result;
 }
 
+export function formatYearEligibility(years) {
+  if (!Array.isArray(years) || years.length === 0) return [];
+  const lowerSet = new Set(years.map((y) => String(y).trim().toLowerCase()));
+  const hasFinal = lowerSet.has("final year");
+  const hasPreFinal = lowerSet.has("pre-final year") || lowerSet.has("prefinal year");
+
+  if (hasFinal && hasPreFinal) {
+    const others = years.filter((y) => {
+      const l = String(y).trim().toLowerCase();
+      return l !== "final year" && l !== "pre-final year" && l !== "prefinal year";
+    });
+    return [...others, "Final/Pre-Final Year"];
+  }
+  return years;
+}
+
 export function normalizeCategory(raw) {
   const s = String(raw || "").trim();
   if (!s) return "Internship";
@@ -201,7 +217,7 @@ export function formatWhatsAppAnnouncement(opp, oppId) {
     opp.stipend ? `• *Stipend:* ${opp.stipend}` : null,
     opp.type ? `• *Mode:* ${opp.type}${opp.location ? ` (${opp.location})` : ""}` : null,
     opp.departments?.length ? `• *Departments:* ${opp.departments.join(", ")}` : null,
-    opp.yearEligibility?.length ? `• *Year:* ${opp.yearEligibility.join(", ")}` : null,
+    opp.yearEligibility?.length ? `• *Year:* ${formatYearEligibility(opp.yearEligibility).join(", ")}` : null,
     opp.deadline ? `• *Deadline:* ${formatDateShort(opp.deadline)}` : null,
     "",
     "View details & apply:",

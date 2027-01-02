@@ -6,6 +6,7 @@ export default function NamePromptModal({
   initialRegNo,
   oppTitle,
   mode = "apply",
+  initialStage = "form",
   dark,
   onSave,
   onClose
@@ -14,8 +15,18 @@ export default function NamePromptModal({
   const [regNo, setRegNo] = useState(initialRegNo || "");
   const [err, setErr] = useState("");
   const [saving, setSaving] = useState(false);
-  const [stage, setStage] = useState("form"); // "form" | "success"
+  const [stage, setStage] = useState(initialStage); // "form" | "success"
   const timerRef = useRef(null);
+
+  useEffect(() => {
+    setStage(initialStage);
+    if (initialStage === "success") {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        onClose();
+      }, 1250);
+    }
+  }, [initialStage]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -64,7 +75,7 @@ export default function NamePromptModal({
       setStage("success");
       timerRef.current = setTimeout(() => {
         onClose();
-      }, 1150);
+      }, 1250);
     } else {
       await onSave({
         name: cleanedName,
@@ -81,7 +92,7 @@ export default function NamePromptModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#141316]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+      className="fixed inset-0 z-[70] bg-[#141316]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && stage === "form" && !saving) onClose();
       }}
@@ -121,7 +132,7 @@ export default function NamePromptModal({
                 />
               </svg>
             </div>
-            <div>
+            <div className="space-y-1">
               <h3
                 className={`text-lg font-extrabold tracking-tight ${
                   dark ? "text-emerald-300" : "text-emerald-700"
@@ -129,9 +140,20 @@ export default function NamePromptModal({
               >
                 Marked as Applied!
               </h3>
-              <p className={`text-xs mt-1 font-medium ${dark ? "text-[#B5AEA6]" : "text-[#6D6358]"}`}>
-                {name.trim()} · <span className="tabular-nums">{regNo.trim().toUpperCase()}</span>
+              <p className={`text-sm font-bold ${dark ? "text-[#F6F1EA]" : "text-[#24201C]"}`}>
+                {(name || initialName || "").trim()}
               </p>
+              {(regNo || initialRegNo) && (
+                <p
+                  className={`inline-block px-2.5 py-0.5 rounded-lg border text-xs font-semibold tracking-wide uppercase tabular-nums ${
+                    dark
+                      ? "bg-[#252229] border-[#35313C] text-[#CEC7BE]"
+                      : "bg-[#FAF6F0] border-[#E6DFD4] text-[#574E45]"
+                  }`}
+                >
+                  {(regNo || initialRegNo).trim().toUpperCase()}
+                </p>
+              )}
             </div>
           </div>
         ) : (
